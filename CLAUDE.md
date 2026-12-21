@@ -1,0 +1,49 @@
+# Vuelco · Caldero de esencias
+
+Puzle de físicas para navegador (móvil y computador), en español. El jugador suelta esencias redondas en un caldero; dos iguales que se tocan se funden en una del nivel siguiente. Se pierde cuando el caldero se desborda.
+
+La idea central es la **Sacudida**: sirve de rescate a los principiantes y de herramienta ofensiva a los expertos (preparar parejas y provocar cadenas), con el riesgo de que una pieza cruce la línea límite. La dificultad debe crecer de forma orgánica, nunca acelerando el juego artificialmente.
+
+## Ejecutar y probar
+
+JavaScript puro (módulos ES), Canvas 2D y CSS. Sin dependencias, sin compilación y sin `package.json`. Necesita un servidor local (por ejemplo Live Server); no funciona abriendo el archivo directamente.
+
+- `index.html`: el juego.
+- `dev/tests.html`: pruebas automáticas; se ejecutan en el navegador al abrir la página. El código está en `dev/tests.js`.
+- `dev/play.html`: juego completo con atajos de consola: `dev.score(n)`, `dev.stone(true|false)`, `dev.fill(n)`, `dev.charge()`, `dev.game`.
+- `dev/pieces.html`: galería visual de piezas. `dev/physics.html`: física aislada.
+
+`DEBUG` en `src/config/constants.js` activa la capa de depuración y expone `window.game`.
+
+## Arquitectura
+
+`src/core/Game.js` es el orquestador: crea y conecta todos los módulos, y es el único que cambia la fase (menú, jugando, pausa, fin).
+
+- `src/config/`: todos los valores de diseño (`constants.js`, `pieces.js`, `waves.js`).
+- `src/core/`: `GameState` (única fuente de verdad de la partida), `EventBus`, `GameLoop` (paso fijo de 1/120 s).
+- `src/physics/`: motor propio de círculos; no conoce las reglas del juego.
+- `src/entities/`: `Essence` y `Stone`, cada una enlazada a su cuerpo físico como `owner`.
+- `src/systems/`: las reglas (Spawner, MergeSystem, ScoreSystem, ShakeSystem, WaveSystem, DangerLine).
+- `src/render/`: dibujo en canvas. `src/ui/`: HUD y pantallas en DOM. `src/input/`: ratón, táctil y teclado.
+- `src/audio/`: sonidos sintetizados con Web Audio, sin archivos.
+- `src/utils/storage.js`: `localStorage` con prefijo `vuelco:` (récord y silencio).
+
+## Convenciones del código
+
+- Los números de diseño van en `src/config/`, no escritos a mano en otros módulos.
+- Los sistemas se comunican por el `EventBus`, con los nombres de `EVENTS`.
+- El mundo usa coordenadas lógicas fijas de 600×900 (la cámara las escala) y tiempo en segundos.
+- Comentarios, textos y nombres de pruebas en español; identificadores en inglés.
+- Quien se suscribe a eventos cancela sus suscripciones en `destroy()`.
+
+## Reglas que no se deducen de un solo archivo
+
+Los valores exactos están en `src/config/`.
+
+- **Combo:** es una reacción en cadena provocada por una misma acción. Soltar una pieza o sacudir corta la cadena, para que soltar deprisa no infle los puntos.
+- **Sacudida:** empieza cargada y solo se usa con la carga completa. Se recarga al soltar y al fusionar, y más rápido con cadenas. Las piezas grandes saltan menos.
+- **Piedras:** no se fusionan; se rompen con fusiones cercanas (normal 1, reforzada 2). Siempre se anuncian en la vista previa y nunca salen dos seguidas.
+- **Oleadas:** dependen de la puntuación y nunca retroceden.
+- **Nivel máximo:** dos Espíritus (nivel 10) desaparecen y dan una bonificación grande.
+- **Línea límite:** las piezas recién soltadas son inmunes un momento. El contador vuelve a 0 en cuanto ninguna pieza la rebasa.
+- **Récord:** se guarda en disco solo al terminar la partida.

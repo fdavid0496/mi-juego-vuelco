@@ -7,7 +7,7 @@
  *  - Piedra rota: puntos fijos según su tipo.
  *
  * Multiplicador de combo: x1, x1.5, x2, x2.5… (hasta COMBO_MULTIPLIER_MAX).
- * Guarda el récord al terminar la partida.
+ * Guarda el récord en cuanto se supera (cerrar la pestaña no lo pierde).
  */
 
 import { SCORE, SHAKE, EVENTS } from '../config/constants.js';
@@ -33,7 +33,6 @@ export class ScoreSystem {
       bus.on(EVENTS.PIECE_MERGED, (e) => this._onMerge(e)),
       bus.on(EVENTS.MAX_LEVEL_MERGED, (e) => this._onMaxMerge(e)),
       bus.on(EVENTS.STONE_BROKEN, (e) => this._onStoneBroken(e)),
-      bus.on(EVENTS.GAME_OVER, () => this.state.saveHighScore()),
     ];
   }
 
@@ -66,6 +65,7 @@ export class ScoreSystem {
     const delta = Math.round(points);
     if (delta <= 0) return;
     const firstHigh = this.state.addScore(delta);
+    if (this.state.isNewHighScore) this.state.saveHighScore();
     this.bus.emit(EVENTS.SCORE_CHANGED, { score: this.state.score, delta, ...info });
     if (firstHigh) this.bus.emit(EVENTS.HIGH_SCORE, { score: this.state.score });
   }

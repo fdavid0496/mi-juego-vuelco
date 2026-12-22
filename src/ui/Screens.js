@@ -6,6 +6,7 @@
  * Estilos en css/styles.css (clases .screen*).
  */
 
+import { UI } from '../config/constants.js';
 import { getPiece, MAX_LEVEL } from '../config/pieces.js';
 
 export const SCREENS = Object.freeze({
@@ -81,21 +82,19 @@ export class Screens {
         <div class="screen-card">
           <h2 class="screen-title" id="over-title">Fin de la partida</h2>
           <p class="screen-subtitle" data-ref="reason"></p>
-          <p class="screen-record" data-ref="newRecord" hidden>¡Nuevo récord!</p>
+          <p class="screen-record" data-ref="newRecord" hidden></p>
           <div class="screen-final">
             <span class="screen-final-label">Puntos</span>
             <span class="screen-final-value" data-ref="finalScore">0</span>
             <span class="screen-best">Récord <b data-ref="overBest">0</b></span>
           </div>
+          <p class="screen-goal" data-ref="goal"></p>
+          <button class="screen-btn is-primary" type="button" data-action="restart">Jugar otra vez</button>
           <dl class="screen-stats">
             <div><dt>Esencia mayor</dt><dd data-ref="highest"></dd></div>
-            <div><dt>Fusiones</dt><dd data-ref="merges">0</dd></div>
             <div><dt>Combo máximo</dt><dd data-ref="maxCombo">0</dd></div>
-            <div><dt>Piedras rotas</dt><dd data-ref="stones">0</dd></div>
-            <div><dt>Sacudidas</dt><dd data-ref="shakes">0</dd></div>
             <div><dt>Tiempo</dt><dd data-ref="time">0:00</dd></div>
           </dl>
-          <button class="screen-btn is-primary" type="button" data-action="restart">Jugar otra vez</button>
           <button class="screen-btn is-ghost" type="button" data-action="menu">Menú</button>
         </div>
       </section>
@@ -169,16 +168,43 @@ export class Screens {
     this.el.finalScore.textContent = String(state.score);
     this.el.overBest.textContent = String(state.highScore);
     this.el.newRecord.hidden = !state.isNewHighScore;
+    this.el.newRecord.textContent =
+      state.previousBest > 0 ? `¡Nuevo récord! +${state.score - state.previousBest}` : '¡Tu primer récord!';
+    this._fillGoal();
 
     const level = Math.min(Math.max(stats.highestLevel, 1), MAX_LEVEL);
     const piece = getPiece(level);
     this.el.highest.textContent = `${piece.name} (${level})`;
     this.el.highest.style.color = piece.color;
-    this.el.merges.textContent = String(stats.merges);
     this.el.maxCombo.textContent = state.maxCombo > 1 ? `x${state.maxCombo}` : '—';
-    this.el.stones.textContent = String(stats.stonesBroken);
-    this.el.shakes.textContent = String(stats.shakesUsed);
     this.el.time.textContent = formatTime(stats.time);
+  }
+
+  /**
+   * Meta para la revancha: lo que faltó para el récord si estuvo cerca; si no,
+   * la siguiente esencia por crear (una meta lejana no anima a repetir).
+   */
+  _fillGoal() {
+    const { state } = this;
+    const { goal } = this.el;
+    const strong = document.createElement('b');
+    const missing = state.highScore - state.score;
+
+    if (!state.isNewHighScore && missing > 0 && state.score >= state.highScore * UI.NEAR_RECORD) {
+      strong.textContent = missing === 1 ? '1 punto' : `${missing} puntos`;
+      goal.replaceChildren('Te faltó poco: ', strong, ' para tu récord');
+      return;
+    }
+    const next = Math.max(state.stats.highestLevel, 1) + 1;
+    if (next > MAX_LEVEL) {
+      strong.textContent = `dos ${getPiece(MAX_LEVEL).name}s`;
+      strong.style.color = getPiece(MAX_LEVEL).color;
+      goal.replaceChildren('Próxima meta: juntar ', strong);
+      return;
+    }
+    strong.textContent = getPiece(next).name;
+    strong.style.color = getPiece(next).color;
+    goal.replaceChildren('Próxima meta: crear ', strong);
   }
 
   /** Atajos de teclado mientras hay una pantalla abierta. */

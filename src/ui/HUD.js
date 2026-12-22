@@ -13,6 +13,7 @@
  */
 
 import { EVENTS, SHAKE } from '../config/constants.js';
+import { TUTORIAL_STEPS } from '../systems/Tutorial.js';
 import { clamp01 } from '../utils/math.js';
 
 /** Velocidad del conteo animado de la puntuación (fracción por segundo). */
@@ -24,6 +25,15 @@ const WAVE_HINTS = Object.freeze({
   2: 'Rompe las piedras con fusiones que las toquen',
   3: 'Aparecen piedras reforzadas',
   4: 'Las piedras caen sin tregua',
+});
+
+/** Texto de cada paso del tutorial (los demás pasos no muestran nada). */
+const TUTORIAL_HINTS = Object.freeze({
+  [TUTORIAL_STEPS.AIM]: `
+    <span class="only-touch"><strong>Arrastra</strong> y levanta el dedo para soltar</span>
+    <span class="only-keys"><strong>Mueve</strong> el ratón y haz clic para soltar</span>`,
+  [TUTORIAL_STEPS.MERGE]: '<span><strong>Junta dos iguales</strong> para crear una mayor</span>',
+  [TUTORIAL_STEPS.SHAKE]: '<span><strong>¡Pulsa SACUDIR!</strong> Las parejas que junte valen el doble</span>',
 });
 
 const ICONS = Object.freeze({
@@ -71,6 +81,7 @@ export class HUD {
       </div>
       <div class="hud-wave" data-ref="wave"></div>
       <div class="hud-toast" data-ref="toast" role="status"></div>
+      <div class="hud-tutorial" data-ref="tutorial" role="status" hidden></div>
       <div class="hud-controls">
         <button class="hud-btn" type="button" data-ref="pause" aria-label="Pausa">${ICONS.pause}</button>
         <button class="hud-btn" type="button" data-ref="mute" aria-label="Sonido"></button>
@@ -113,6 +124,7 @@ export class HUD {
         this.toast(`¡Puntos x${SHAKE.BONUS_MULTIPLIER}!`, 'Fusiona ahora', 'gold big', SHAKE.BONUS_TIME)),
       bus.on(EVENTS.HIGH_SCORE, () => this.toast('¡Nuevo récord!', null, 'gold')),
       bus.on(EVENTS.GAME_START, () => this.reset()),
+      bus.on(EVENTS.TUTORIAL_STEP, ({ step }) => this._renderTutorial(step)),
     ];
   }
 
@@ -164,6 +176,15 @@ export class HUD {
     this.el.shake.classList.toggle('is-ready', ready);
     this.el.shake.setAttribute('aria-disabled', String(!ready));
     this.el.shake.setAttribute('aria-label', ready ? 'Sacudir el caldero' : `Sacudida cargando: ${Math.round(charge * 100)}%`);
+  }
+
+  /** Muestra la ayuda del paso y oculta la Sacudida hasta que toca aprenderla. */
+  _renderTutorial(step) {
+    const hint = TUTORIAL_HINTS[step];
+    this.el.tutorial.hidden = !hint;
+    this.el.tutorial.innerHTML = hint ?? '';
+    this.el.shake.hidden = step !== TUTORIAL_STEPS.SHAKE && step !== TUTORIAL_STEPS.DONE;
+    this.el.shake.classList.toggle('is-taught', step === TUTORIAL_STEPS.SHAKE);
   }
 
   setMuted(muted) {

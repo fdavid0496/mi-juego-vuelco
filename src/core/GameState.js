@@ -40,6 +40,7 @@ export class GameState {
     // Puntuación
     this.score = 0;
     this.isNewHighScore = false;
+    this.previousBest = this.highScore; // Récord al empezar la partida
 
     // Turnos y cola de piezas
     this.turn = 0;                 // Piezas soltadas en la partida

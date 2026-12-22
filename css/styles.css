@@ -300,6 +300,28 @@ html.is-ready .loader {
   color: var(--text);
 }
 
+/* ---------- Tutorial en vivo ---------- */
+.hud-tutorial {
+  position: absolute;
+  top: 38%;
+  left: 50%;
+  width: min(300px, 80vw);
+  transform: translateX(-50%);
+  text-align: center;
+  font-size: 16px;
+  line-height: 1.4;
+  text-shadow: 0 2px 8px #000, 0 0 4px #000;
+}
+
+.hud-tutorial[hidden],
+.hud-shake[hidden] {
+  display: none;
+}
+
+.hud-tutorial strong {
+  color: var(--gold);
+}
+
 /* ---------- Botones pequeños (pausa / sonido) ---------- */
 .hud-controls {
   position: absolute;
@@ -423,6 +445,17 @@ html.is-ready .loader {
   cursor: not-allowed;
 }
 
+/* Primera vez que aparece la Sacudida: llama la atención */
+.hud-shake.is-taught {
+  animation: shake-taught 0.7s ease-in-out infinite;
+}
+
+@keyframes shake-taught {
+  0%, 100% { transform: scale(1) rotate(0); box-shadow: 0 0 0 0 rgba(255, 214, 10, 0.7); }
+  30% { transform: scale(1.12) rotate(-5deg); }
+  60% { transform: scale(1.12) rotate(5deg); box-shadow: 0 0 0 18px rgba(255, 214, 10, 0); }
+}
+
 @keyframes shake-ready {
   0%, 100% { box-shadow: 0 6px 20px rgba(0, 0, 0, 0.5), 0 0 0 0 rgba(255, 214, 10, 0.45); }
   50% { box-shadow: 0 6px 20px rgba(0, 0, 0, 0.5), 0 0 0 10px rgba(255, 214, 10, 0); }
@@ -436,7 +469,8 @@ html.is-ready .loader {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .hud-shake.is-ready {
+  .hud-shake.is-ready,
+  .hud-shake.is-taught {
     animation: none;
   }
 }
@@ -584,10 +618,20 @@ html.is-ready .loader {
   font-variant-numeric: tabular-nums;
 }
 
+.screen-goal {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.screen-goal b {
+  color: var(--gold);
+}
+
 .screen-stats {
   margin: 4px 0;
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(3, 1fr);
   gap: 6px;
 }
 

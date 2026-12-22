@@ -1,6 +1,6 @@
 /**
  * Game: orquestador. Crea y conecta todos los módulos y gestiona el flujo
- * de fases (menú → jugando ⇄ pausa → fin → ...).
+ * de fases (jugando ⇄ pausa → fin / menú → ...). Arranca directamente jugando.
  *
  * Es el único sitio que cambia la fase del juego y que conoce a todos los
  * sistemas; el resto se comunica por el EventBus.
@@ -17,6 +17,7 @@ import { ScoreSystem } from '../systems/ScoreSystem.js';
 import { ShakeSystem } from '../systems/ShakeSystem.js';
 import { WaveSystem } from '../systems/WaveSystem.js';
 import { DangerLine } from '../systems/DangerLine.js';
+import { Tutorial } from '../systems/Tutorial.js';
 import { InputManager } from '../input/InputManager.js';
 import { Renderer } from '../render/Renderer.js';
 import { AudioManager } from '../audio/AudioManager.js';
@@ -48,9 +49,10 @@ export class Game {
     this.waves = new WaveSystem({ state, bus });
     this.danger = new DangerLine({ state, bus });
     this.score = new ScoreSystem({ state, bus });
+    this.tutorial = new Tutorial({ state, bus, spawner: this.spawner });
 
     // ---- Presentación ----
-    this.renderer = new Renderer({ canvas, bus, state, world, danger: this.danger });
+    this.renderer = new Renderer({ canvas, bus, state, world, danger: this.danger, tutorial: this.tutorial });
     this.audio = new AudioManager({ bus });
     this.hud = new HUD({
       root: hudRoot,
@@ -83,8 +85,15 @@ export class Game {
       toWorldX: (clientX) => this.renderer.toWorldX(clientX),
       handlers: {
         anyPress: () => this.audio.unlock(),
-        aim: (x) => this.state.isPlaying && this.spawner.setAim(x),
-        moveAim: (dx) => this.spawner.moveAim(dx),
+        aim: (x) => {
+          if (!this.state.isPlaying) return;
+          this.tutorial.notifyAim();
+          this.spawner.setAim(x);
+        },
+        moveAim: (dx) => {
+          this.tutorial.notifyAim();
+          this.spawner.moveAim(dx);
+        },
         drop: () => this.drop(),
         shake: () => this.shake(),
         pause: () => this.togglePause(),
@@ -105,10 +114,9 @@ export class Game {
   // Ciclo de vida
   // ---------------------------------------------------------------------------
 
-  /** Arranca el bucle con una escena de fondo y el menú encima. */
+  /** Arranca directamente en una partida: nada avanza en contra hasta soltar la primera pieza. */
   start() {
-    this._resetMatch();
-    this.toMenu();
+    this.newGame();
     this.loop.start();
     return this;
   }
@@ -126,6 +134,7 @@ export class Game {
     this.shaker.destroy();
     this.waves.destroy();
     this.score.destroy();
+    this.tutorial.destroy();
     this.bus.clear();
   }
 
@@ -261,7 +270,8 @@ export class Game {
     this.spawner.update(step);
     this.shaker.update(step);
     this.danger.update(step);
-    state.stats.time += step;
+    this.tutorial.update(step);
+    if (state.turn > 0) state.stats.time += step; // El reloj empieza con la primera pieza
     // Si este paso terminó la partida, no se simulan más en este frame
     this.loop.setSimulating(state.isPlaying);
   }

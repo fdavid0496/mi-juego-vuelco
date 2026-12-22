@@ -140,8 +140,23 @@ export const KEYS = Object.freeze({
   RESTART: ['KeyR'],
 });
 
+/** Tutorial en vivo de la primera partida. */
+export const TUTORIAL = Object.freeze({
+  KEY: 'tutorial',
+  DEMO_RANGE: 110,     // Vaivén de la pieza en la demostración (unidades lógicas)
+  DEMO_SPEED: 1.8,     // Velocidad del vaivén (rad/s)
+  PAIR_GAP: 45,        // Separación máxima para contar una pareja como "casi junta"
+  MIN_PAIRS: 2,        // Parejas necesarias para presentar la Sacudida
+  MIN_TURNS: 6,        // Antes de este turno no se presenta (primero, soltar y fusionar)
+  MAX_TURNS: 20,       // Turno en el que se presenta aunque no haya parejas
+  SETTLE_TIME: 0.8,    // Edad mínima de una pieza para tenerla en cuenta
+  SETTLE_SPEED: 40,    // Velocidad máxima para considerarla quieta
+  CHECK_INTERVAL: 0.3, // Segundos entre búsquedas de parejas
+});
+
 /** Interfaz. */
 export const UI = Object.freeze({
+  NEAR_RECORD: 0.6,     // Fracción del récord desde la que se muestra cuánto faltó
   GAME_OVER_DELAY: 0.8, // Pausa dramática antes de mostrar la pantalla de fin
   AUTO_PAUSE_ON_HIDE: true, // Pausar al cambiar de pestaña/app
 });
@@ -165,6 +180,7 @@ export const EVENTS = Object.freeze({
   SCORE_CHANGED: 'score:changed',
   HIGH_SCORE: 'score:high',
   WAVE_CHANGED: 'wave:changed',
+  TUTORIAL_STEP: 'tutorial:step',
   QUEUE_CHANGED: 'queue:changed',
   DANGER_START: 'danger:start',
   DANGER_END: 'danger:end',

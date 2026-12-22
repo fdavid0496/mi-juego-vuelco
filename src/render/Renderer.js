@@ -18,6 +18,7 @@
 import { WORLD, BOWL, DANGER, DROP, RENDER, EVENTS, DEBUG, SHAKE, STONE } from '../config/constants.js';
 import { STONE_STYLES, getPiece } from '../config/pieces.js';
 import { QUEUE_KINDS } from '../core/GameState.js';
+import { TUTORIAL_STEPS } from '../systems/Tutorial.js';
 import { ENTITY_TYPES } from '../entities/Entity.js';
 import { Camera } from './Camera.js';
 import { PieceRenderer } from './PieceRenderer.js';
@@ -51,6 +52,34 @@ function createCanvas(width, height) {
   return c;
 }
 
+/** Mano con el índice hacia arriba; (x, y) es la punta del dedo. */
+function drawHand(ctx, x, y) {
+  const shape = () => {
+    ctx.beginPath();
+    ctx.moveTo(x, y + 9); // Índice
+    ctx.lineTo(x, y + 44);
+    ctx.moveTo(x + 13, y + 32); // Dedos recogidos
+    ctx.lineTo(x + 13, y + 50);
+    ctx.moveTo(x + 26, y + 36);
+    ctx.lineTo(x + 26, y + 52);
+    ctx.moveTo(x - 13, y + 40); // Pulgar
+    ctx.lineTo(x + 2, y + 56);
+    ctx.moveTo(x + 6, y + 54); // Palma
+    ctx.lineTo(x + 20, y + 54);
+    ctx.stroke();
+  };
+  ctx.save();
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  ctx.strokeStyle = '#15121f';
+  ctx.lineWidth = 20;
+  shape();
+  ctx.strokeStyle = COLORS.text;
+  ctx.lineWidth = 14;
+  shape();
+  ctx.restore();
+}
+
 export class Renderer {
   /**
    * @param {object} deps
@@ -59,14 +88,16 @@ export class Renderer {
    * @param {import('../core/GameState.js').GameState} deps.state
    * @param {import('../physics/World.js').World} deps.world
    * @param {import('../systems/DangerLine.js').DangerLine} deps.danger
+   * @param {import('../systems/Tutorial.js').Tutorial} deps.tutorial
    */
-  constructor({ canvas, bus, state, world, danger }) {
+  constructor({ canvas, bus, state, world, danger, tutorial }) {
     this.canvas = canvas;
     this.ctx = canvas.getContext('2d');
     this.bus = bus;
     this.state = state;
     this.world = world;
     this.danger = danger;
+    this.tutorial = tutorial;
 
     this.camera = new Camera();
     this.pieces = new PieceRenderer();
@@ -172,6 +203,7 @@ export class Renderer {
     this._drawHand(ctx);
     this._drawNextPreview(ctx);
     this._drawEntities(ctx, alpha);
+    this._drawTutorial(ctx);
     this.particles.draw(ctx);
 
     camera.applyScreen(ctx);
@@ -397,6 +429,28 @@ export class Renderer {
       const opts = { time: this.time, danger: offenders.includes(e) ? dangerLevel : 0 };
       if (e.type === ENTITY_TYPES.STONE) this.pieces.drawStone(ctx, e, x, y, angle, opts);
       else this.pieces.drawEssence(ctx, e, x, y, angle, opts);
+    }
+  }
+
+  /** Ayudas de la primera partida: mano del gesto y parejas que acercar. */
+  _drawTutorial(ctx) {
+    const { tutorial, state } = this;
+    if (!state.isPlaying) return;
+    if (tutorial.demo) drawHand(ctx, state.aimX, DROP.Y + 48 + Math.sin(this.time * 4) * 3);
+
+    if (tutorial.step === TUTORIAL_STEPS.SHAKE) {
+      ctx.save();
+      ctx.strokeStyle = rgba(COLORS.gold, 0.6 + 0.4 * Math.sin(this.time * 6));
+      ctx.lineWidth = 4;
+      for (const [a, b] of tutorial.pairs) {
+        if (a.destroyed || b.destroyed) continue;
+        for (const e of [a, b]) {
+          ctx.beginPath();
+          ctx.arc(e.x, e.y, e.radius + 3, 0, TAU);
+          ctx.stroke();
+        }
+      }
+      ctx.restore();
     }
   }
 

@@ -239,10 +239,31 @@ html.is-ready .loader {
   color: var(--accent);
 }
 
+/* ---------- Reto en juego ---------- */
+.hud-goal {
+  position: absolute;
+  top: calc(44px + var(--safe-top));
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+  color: var(--text);
+}
+
+.hud-goal[hidden] {
+  display: none;
+}
+
+.hud-goal.is-done {
+  color: var(--gold);
+}
+
 /* ---------- Aviso central (por encima de la pieza en mano, sin taparla) ---------- */
 .hud-toast {
   position: absolute;
-  top: calc(50px + var(--safe-top));
+  z-index: 1; /* Por encima del reto */
+  top: calc(46px + var(--safe-top));
   left: 50%;
   display: flex;
   flex-direction: column;
@@ -694,6 +715,69 @@ html.is-ready .loader {
   background: transparent;
   border-color: transparent;
   color: var(--text-dim);
+}
+
+.screen-btn[hidden] {
+  display: none;
+}
+
+.screen-daily {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding: 8px 16px;
+  border-color: rgba(255, 214, 10, 0.45);
+}
+
+.screen-daily small {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--gold);
+}
+
+.collection-grid {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 4px;
+}
+
+.collection-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 6px 2px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.04);
+  font-size: 11px;
+}
+
+.collection-item canvas,
+.collection-mystery {
+  width: 48px;
+  height: 48px;
+}
+
+.collection-mystery {
+  display: grid;
+  place-items: center;
+  font-size: 24px;
+  font-weight: 800;
+  color: var(--text-dim);
+}
+
+.collection-item small {
+  min-height: 1.2em;
+  font-size: 11px;
+  color: var(--text-dim);
+}
+
+.collection-item.is-unknown {
+  opacity: 0.6;
 }
 
 .screen-hint {

@@ -7,13 +7,19 @@
  */
 
 import { UI } from '../config/constants.js';
-import { getPiece, MAX_LEVEL } from '../config/pieces.js';
+import { GOAL_TYPES } from '../config/daily.js';
+import { getPiece, MAX_LEVEL, PIECES } from '../config/pieces.js';
+import { PieceRenderer } from '../render/PieceRenderer.js';
 
 export const SCREENS = Object.freeze({
   MENU: 'menu',
   PAUSE: 'pause',
   GAME_OVER: 'gameOver',
+  COLLECTION: 'collection',
 });
+
+/** Resolución de los iconos de la colección (px). */
+const ICON_SIZE = 128;
 
 const REASON_TEXT = Object.freeze({
   overflow: 'El caldero se desbordó',
@@ -30,11 +36,16 @@ export class Screens {
    * @param {object} deps
    * @param {HTMLElement} deps.root Contenedor donde se montan las pantallas.
    * @param {import('../core/GameState.js').GameState} deps.state
-   * @param {{ play?: Function, resume?: Function, restart?: Function, menu?: Function }} deps.handlers
+   * @param {import('../systems/DailyChallenge.js').DailyChallenge} [deps.daily]
+   * @param {import('../systems/Collection.js').Collection} [deps.collection]
+   * @param {{ play?: Function, daily?: Function, collection?: Function, resume?: Function, restart?: Function, menu?: Function }} deps.handlers
    */
-  constructor({ root, state, handlers }) {
+  constructor({ root, state, handlers, daily = null, collection = null }) {
     this.root = root;
     this.state = state;
+    this.daily = daily;
+    this.collection = collection;
+    this._icons = null; // Esencias dibujadas una vez, al abrir la colección
     this.handlers = handlers;
     this.current = null;
 
@@ -62,6 +73,11 @@ export class Screens {
           </ul>
           <p class="screen-best">Récord <b data-ref="menuBest">0</b></p>
           <button class="screen-btn is-primary" type="button" data-action="play">Jugar</button>
+          <button class="screen-btn screen-daily" type="button" data-action="daily">
+            <span>Reto del día</span>
+            <small data-ref="menuDaily"></small>
+          </button>
+          <button class="screen-btn is-ghost" type="button" data-action="collection">Colección <span data-ref="menuCollection"></span></button>
           <p class="screen-hint">
             <span class="only-keys"><kbd>←</kbd><kbd>→</kbd> apuntar · <kbd>↓</kbd> soltar · <kbd>Espacio</kbd> sacudir · <kbd>Esc</kbd> pausa</span>
             <span class="only-touch">Arrastra para apuntar y suelta el dedo para soltar</span>
@@ -91,12 +107,25 @@ export class Screens {
           </div>
           <p class="screen-goal" data-ref="goal"></p>
           <button class="screen-btn is-primary" type="button" data-action="restart">Jugar otra vez</button>
+          <button class="screen-btn screen-daily" type="button" data-action="daily" data-ref="overDailyBtn">
+            <span>Reto del día</span>
+            <small data-ref="overDaily"></small>
+          </button>
           <dl class="screen-stats">
             <div><dt>Esencia mayor</dt><dd data-ref="highest"></dd></div>
             <div><dt>Combo máximo</dt><dd data-ref="maxCombo">0</dd></div>
             <div><dt>Tiempo</dt><dd data-ref="time">0:00</dd></div>
           </dl>
           <button class="screen-btn is-ghost" type="button" data-action="menu">Menú</button>
+        </div>
+      </section>
+
+      <section class="screen screen-collection" data-screen="${SCREENS.COLLECTION}" aria-labelledby="collection-title" hidden>
+        <div class="screen-card">
+          <h2 class="screen-title" id="collection-title">Colección</h2>
+          <p class="screen-subtitle" data-ref="collectionCount"></p>
+          <ul class="collection-grid" data-ref="collectionGrid"></ul>
+          <button class="screen-btn is-primary" type="button" data-action="menu">Volver</button>
         </div>
       </section>
     `;
@@ -130,6 +159,7 @@ export class Screens {
   show(name, data = {}) {
     if (!this.screens[name]) throw new Error(`Pantalla desconocida: ${name}`);
     if (name === SCREENS.MENU) this._fillMenu();
+    if (name === SCREENS.COLLECTION) this._fillCollection();
     if (name === SCREENS.PAUSE) {
       this.el.pauseTitle.textContent = data.askRestart ? '¿Reiniciar?' : 'Pausa';
       this.el.pauseNote.hidden = !data.askRestart;
@@ -164,6 +194,57 @@ export class Screens {
 
   _fillMenu() {
     this.el.menuBest.textContent = String(this.state.highScore);
+    if (this.daily) this.el.menuDaily.textContent = this._dailyStatus();
+    if (this.collection) {
+      this.el.menuCollection.textContent = `${this.collection.discovered}/${this.collection.total}`;
+    }
+  }
+
+  /** "Rompe 12 piedras · Racha: 3 días" o su versión ya cumplida. */
+  _dailyStatus() {
+    const { text, isDone, streak } = this.daily;
+    const parts = [isDone ? '✓ Cumplido hoy' : text];
+    if (streak > 0) parts.push(`Racha: ${streak} ${streak === 1 ? 'día' : 'días'}`);
+    return parts.join(' · ');
+  }
+
+  _fillCollection() {
+    if (!this.collection) return;
+    const { collection } = this;
+    this._icons ??= this._buildIcons();
+    this.el.collectionCount.textContent =
+      collection.discovered === collection.total
+        ? '¡Has creado todas las esencias!'
+        : `${collection.discovered} de ${collection.total} descubiertas`;
+
+    this.el.collectionGrid.replaceChildren(
+      ...PIECES.map(({ level, name }) => {
+        const known = collection.has(level);
+        const item = document.createElement('li');
+        item.className = known ? 'collection-item' : 'collection-item is-unknown';
+        const label = document.createElement('b');
+        label.textContent = known ? name : '???';
+        const times = document.createElement('small');
+        times.textContent = known && collection.count(level) > 0 ? `×${collection.count(level)}` : '';
+        const mystery = document.createElement('span');
+        mystery.className = 'collection-mystery';
+        mystery.textContent = '?';
+        item.append(known ? this._icons[level - 1] : mystery, label, times);
+        return item;
+      }),
+    );
+  }
+
+  _buildIcons() {
+    const renderer = new PieceRenderer();
+    return PIECES.map(({ level }) => {
+      const canvas = document.createElement('canvas');
+      canvas.width = ICON_SIZE;
+      canvas.height = ICON_SIZE;
+      canvas.setAttribute('aria-hidden', 'true');
+      renderer.drawIcon(canvas, level);
+      return canvas;
+    });
   }
 
   _fillGameOver(reason) {
@@ -176,6 +257,10 @@ export class Screens {
     this.el.newRecord.textContent =
       state.previousBest > 0 ? `¡Nuevo récord! +${state.score - state.previousBest}` : '¡Tu primer récord!';
     this._fillGoal();
+    // El reto se ofrece al acabar una partida libre, si sigue pendiente
+    const offer = this.daily && !this.daily.active && !this.daily.isDone;
+    this.el.overDailyBtn.hidden = !offer;
+    if (offer) this.el.overDaily.textContent = this._dailyStatus();
 
     const level = Math.min(Math.max(stats.highestLevel, 1), MAX_LEVEL);
     const piece = getPiece(level);
@@ -193,6 +278,10 @@ export class Screens {
     const { state } = this;
     const { goal } = this.el;
     const strong = document.createElement('b');
+    if (this.daily?.active) {
+      this._fillDailyGoal(strong);
+      return;
+    }
     const missing = state.highScore - state.score;
 
     if (!state.isNewHighScore && missing > 0 && state.score >= state.highScore * UI.NEAR_RECORD) {
@@ -210,6 +299,26 @@ export class Screens {
     strong.textContent = getPiece(next).name;
     strong.style.color = getPiece(next).color;
     goal.replaceChildren('Próxima meta: crear ', strong);
+  }
+
+  /** Resultado del reto del día: cumplido, o lo que faltó. */
+  _fillDailyGoal(strong) {
+    const { goal } = this.el;
+    const { isDone, streak, text, value, goal: target } = this.daily;
+    if (isDone) {
+      strong.textContent = '✓ Reto cumplido';
+      goal.replaceChildren(strong, streak > 1 ? ` · Racha: ${streak} días` : ' · Vuelve mañana por otro');
+      return;
+    }
+    strong.textContent = text;
+    const missing = target.target - value;
+    const left = {
+      [GOAL_TYPES.SCORE]: () => ` · te faltaron ${missing} puntos`,
+      [GOAL_TYPES.STONES]: () => (missing === 1 ? ' · te faltó 1' : ` · te faltaron ${missing}`),
+      [GOAL_TYPES.COMBO]: () => (value > 1 ? ` · llegaste a x${value}` : ''),
+      [GOAL_TYPES.LEVEL]: () => (value > 0 ? ` · llegaste a ${getPiece(value).name}` : ''),
+    };
+    goal.replaceChildren('Reto: ', strong, left[target.type]());
   }
 
   /** Atajos de teclado mientras hay una pantalla abierta. */

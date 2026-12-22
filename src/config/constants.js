@@ -165,6 +165,12 @@ export const TUTORIAL = Object.freeze({
   CHECK_INTERVAL: 0.3, // Segundos entre búsquedas de parejas
 });
 
+/** Colección de esencias. */
+export const COLLECTION = Object.freeze({
+  KEY: 'collection',
+  TOAST_MIN_LEVEL: 5, // Las primeras se descubren enseguida: avisar de todas sería ruido
+});
+
 /** Interfaz. */
 export const UI = Object.freeze({
   NEAR_RECORD: 0.6,     // Fracción del récord desde la que se muestra cuánto faltó
@@ -192,6 +198,8 @@ export const EVENTS = Object.freeze({
   HIGH_SCORE: 'score:high',
   WAVE_CHANGED: 'wave:changed',
   TUTORIAL_STEP: 'tutorial:step',
+  DAILY_COMPLETED: 'daily:completed',
+  ESSENCE_DISCOVERED: 'essence:discovered',
   QUEUE_CHANGED: 'queue:changed',
   DANGER_START: 'danger:start',
   DANGER_END: 'danger:end',

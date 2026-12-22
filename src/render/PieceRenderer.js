@@ -103,6 +103,20 @@ export class PieceRenderer {
     }
   }
 
+  /**
+   * Dibuja una esencia suelta ocupando un lienzo cuadrado (para la interfaz).
+   * @param {HTMLCanvasElement} canvas
+   * @param {number} level
+   */
+  drawIcon(canvas, level) {
+    const def = PIECES[level - 1];
+    const px = canvas.width;
+    const { base, rune } = this._buildEssenceSprites(def, px / (def.radius * 2 * GLOW_PAD));
+    const ctx = canvas.getContext('2d');
+    ctx.drawImage(base, 0, 0, px, px);
+    ctx.drawImage(rune, 0, 0, px, px);
+  }
+
   _buildEssenceSprites(def, pixelScale) {
     const size = def.radius * 2 * GLOW_PAD; // unidades lógicas
     const px = Math.max(4, Math.ceil(size * pixelScale));

@@ -1,6 +1,7 @@
 /**
  * Game: orquestador. Crea y conecta todos los módulos y gestiona el flujo
- * de fases (jugando ⇄ pausa → fin / menú → ...). Arranca directamente jugando.
+ * de fases (jugando ⇄ pausa → fin / menú → ...). Arranca directamente jugando,
+ * salvo que un jugador que ya sabe jugar tenga pendiente el reto del día.
  *
  * Es el único sitio que cambia la fase del juego y que conoce a todos los
  * sistemas; el resto se comunica por el EventBus.
@@ -17,7 +18,10 @@ import { ScoreSystem } from '../systems/ScoreSystem.js';
 import { ShakeSystem } from '../systems/ShakeSystem.js';
 import { WaveSystem } from '../systems/WaveSystem.js';
 import { DangerLine } from '../systems/DangerLine.js';
-import { Tutorial } from '../systems/Tutorial.js';
+import { Tutorial, TUTORIAL_STEPS } from '../systems/Tutorial.js';
+import { DailyChallenge } from '../systems/DailyChallenge.js';
+import { Collection } from '../systems/Collection.js';
+import { Random, rng } from '../utils/random.js';
 import { InputManager } from '../input/InputManager.js';
 import { Renderer } from '../render/Renderer.js';
 import { AudioManager } from '../audio/AudioManager.js';
@@ -52,6 +56,8 @@ export class Game {
     this.danger = new DangerLine({ state, bus });
     this.score = new ScoreSystem({ state, bus });
     this.tutorial = new Tutorial({ state, bus, spawner: this.spawner });
+    this.daily = new DailyChallenge({ state, bus });
+    this.collection = new Collection({ bus });
 
     // ---- Presentación ----
     this.renderer = new Renderer({ canvas, bus, state, world, danger: this.danger, tutorial: this.tutorial });
@@ -61,6 +67,7 @@ export class Game {
       root: hudRoot,
       bus,
       state,
+      daily: this.daily,
       muted: this.audio.muted,
       handlers: {
         shake: () => {
@@ -74,8 +81,12 @@ export class Game {
     this.screens = new Screens({
       root: screensRoot,
       state,
+      daily: this.daily,
+      collection: this.collection,
       handlers: {
-        play: () => this._fromUI(() => this.newGame()),
+        play: () => this._fromUI(() => this.newGame({ daily: false })),
+        daily: () => this._fromUI(() => this.newGame({ daily: true })),
+        collection: () => this._fromUI(() => this.screens.show(SCREENS.COLLECTION)),
         restart: () => this._fromUI(() => this.newGame()),
         resume: () => this._fromUI(() => this.resume()),
         menu: () => this._fromUI(() => this.toMenu()),
@@ -117,9 +128,18 @@ export class Game {
   // Ciclo de vida
   // ---------------------------------------------------------------------------
 
-  /** Arranca directamente en una partida: nada avanza en contra hasta soltar la primera pieza. */
+  /**
+   * Arranca directamente en una partida: nada avanza en contra hasta soltar la
+   * primera pieza. Si queda reto del día por cumplir (y ya se sabe jugar), abre
+   * el menú para ofrecerlo.
+   */
   start() {
-    this.newGame();
+    if (this.tutorial.step === TUTORIAL_STEPS.DONE && !this.daily.isDone) {
+      this._resetMatch();
+      this.toMenu();
+    } else {
+      this.newGame({ daily: false });
+    }
     this.loop.start();
     return this;
   }
@@ -139,6 +159,8 @@ export class Game {
     this.waves.destroy();
     this.score.destroy();
     this.tutorial.destroy();
+    this.daily.destroy();
+    this.collection.destroy();
     this.bus.clear();
   }
 
@@ -175,7 +197,15 @@ export class Game {
     this._gameOverData = null;
   }
 
-  newGame() {
+  /**
+   * @param {{ daily?: boolean }} [options] Partida del reto o libre; por
+   *   defecto, la misma modalidad que la anterior.
+   */
+  newGame({ daily = this.daily.active } = {}) {
+    this.daily.setActive(daily);
+    // En el reto, el azar sale de la semilla del día: igual para todos
+    this.spawner.rng = daily ? new Random(this.daily.seed) : rng;
+    this.shaker.rng = daily ? new Random(this.daily.seed + 1) : rng;
     this._resetMatch();
     this._setPhase(PHASES.PLAYING);
     this.screens.hide();

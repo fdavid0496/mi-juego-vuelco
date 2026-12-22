@@ -12,7 +12,9 @@
  * css/styles.css (clases .hud-*).
  */
 
-import { EVENTS, SHAKE } from '../config/constants.js';
+import { COLLECTION, EVENTS, SHAKE } from '../config/constants.js';
+import { GOAL_TYPES } from '../config/daily.js';
+import { getPiece } from '../config/pieces.js';
 import { TUTORIAL_STEPS } from '../systems/Tutorial.js';
 import { clamp01 } from '../utils/math.js';
 
@@ -50,16 +52,19 @@ export class HUD {
    * @param {import('../core/EventBus.js').EventBus} deps.bus
    * @param {import('../core/GameState.js').GameState} deps.state
    * @param {{ shake?: Function, pause?: Function, toggleMute?: Function }} deps.handlers
+   * @param {import('../systems/DailyChallenge.js').DailyChallenge} [deps.daily]
    * @param {boolean} [deps.muted]
    */
-  constructor({ root, bus, state, handlers, muted = false }) {
+  constructor({ root, bus, state, handlers, daily = null, muted = false }) {
     this.root = root;
     this.bus = bus;
     this.state = state;
+    this.daily = daily;
     this.handlers = handlers;
 
     this._displayScore = 0;
     this._toastTimer = 0;
+    this._goalText = '';
 
     this._build();
     this.setMuted(muted);
@@ -80,6 +85,7 @@ export class HUD {
         <span class="hud-best">Récord <b data-ref="best">0</b></span>
       </div>
       <div class="hud-wave" data-ref="wave"></div>
+      <div class="hud-goal" data-ref="goal" hidden></div>
       <div class="hud-toast" data-ref="toast" role="status"></div>
       <div class="hud-tutorial" data-ref="tutorial" role="status" hidden></div>
       <div class="hud-controls">
@@ -124,6 +130,12 @@ export class HUD {
         this.toast(`¡Puntos x${SHAKE.BONUS_MULTIPLIER}!`, 'Fusiona ahora', 'gold big', SHAKE.BONUS_TIME)),
       bus.on(EVENTS.HIGH_SCORE, () => this.toast('¡Nuevo récord!', null, 'gold')),
       bus.on(EVENTS.GAME_START, () => this.reset()),
+      bus.on(EVENTS.DAILY_COMPLETED, ({ streak }) =>
+        this.toast('¡Reto cumplido!', streak > 1 ? `Racha: ${streak} días` : 'Vuelve mañana por otro', 'gold')),
+      bus.on(EVENTS.ESSENCE_DISCOVERED, ({ level, discovered, total }) => {
+        if (level < COLLECTION.TOAST_MIN_LEVEL) return;
+        this.toast(`¡Nueva esencia: ${getPiece(level).name}!`, `Colección ${discovered}/${total}`, 'gold');
+      }),
       bus.on(EVENTS.TUTORIAL_STEP, ({ step }) => this._renderTutorial(step)),
     ];
   }
@@ -159,6 +171,8 @@ export class HUD {
       if (this._toastTimer <= 0) this.hideToast();
     }
 
+    this._renderGoal();
+
     // Peligro: el marcador se tiñe mientras corre la cuenta atrás
     this.root.classList.toggle('is-danger', this.state.inDanger);
   }
@@ -167,6 +181,22 @@ export class HUD {
     const { wave } = this.state;
     this.el.wave.textContent = `Oleada ${wave.id}`;
     this.el.wave.title = wave.name;
+  }
+
+  /** Reto en juego, con su avance (solo toca el DOM si cambia). */
+  _renderGoal() {
+    let text = '';
+    if (this.daily?.active) {
+      const { goal, value, isDone } = this.daily;
+      const counts = goal.type === GOAL_TYPES.STONES || goal.type === GOAL_TYPES.COMBO;
+      if (isDone) text = '✓ Reto cumplido';
+      else text = `Reto: ${this.daily.text}${counts ? ` · ${value}/${goal.target}` : ''}`;
+    }
+    if (text === this._goalText) return;
+    this._goalText = text;
+    this.el.goal.textContent = text;
+    this.el.goal.hidden = text === '';
+    this.el.goal.classList.toggle('is-done', Boolean(text) && this.daily.isDone);
   }
 
   _renderShake() {

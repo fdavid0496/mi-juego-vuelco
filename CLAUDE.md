@@ -19,14 +19,14 @@ JavaScript puro (módulos ES), Canvas 2D y CSS. Sin dependencias, sin compilaci�
 
 `src/core/Game.js` es el orquestador: crea y conecta todos los módulos, y es el único que cambia la fase (menú, jugando, pausa, fin).
 
-- `src/config/`: todos los valores de diseño (`constants.js`, `pieces.js`, `waves.js`).
+- `src/config/`: todos los valores de diseño (`constants.js`, `pieces.js`, `waves.js`, `daily.js`).
 - `src/core/`: `GameState` (única fuente de verdad de la partida), `EventBus`, `GameLoop` (paso fijo de 1/120 s).
 - `src/physics/`: motor propio de círculos; no conoce las reglas del juego.
 - `src/entities/`: `Essence` y `Stone`, cada una enlazada a su cuerpo físico como `owner`.
-- `src/systems/`: las reglas (Spawner, MergeSystem, ScoreSystem, ShakeSystem, WaveSystem, DangerLine) y `Tutorial` (guía de la primera partida).
+- `src/systems/`: las reglas (Spawner, MergeSystem, ScoreSystem, ShakeSystem, WaveSystem, DangerLine) `Tutorial` (guía de la primera partida), `DailyChallenge` (reto del día) y `Collection` (esencias descubiertas).
 - `src/render/`: dibujo en canvas. `src/ui/`: HUD, pantallas en DOM y vibración. `src/input/`: ratón, táctil y teclado.
 - `src/audio/`: sonidos sintetizados con Web Audio, sin archivos.
-- `src/utils/storage.js`: `localStorage` con prefijo `vuelco:` (récord, silencio y tutorial).
+- `src/utils/storage.js`: `localStorage` con prefijo `vuelco:` (récord, silencio, tutorial, reto y colección).
 
 ## Convenciones del código
 
@@ -50,5 +50,7 @@ Los valores exactos están en `src/config/`.
 - **Soltar:** hay una espera corta entre piezas. Un toque algo adelantado se recuerda (`requestDrop`) y cae donde se tocó.
 - **Línea límite:** las piezas recién soltadas son inmunes un momento. El contador vuelve a 0 en cuanto ninguna pieza la rebasa.
 - **Récord:** se guarda en disco en cuanto se supera.
-- **Arranque y tutorial:** el juego abre directamente en una partida; el menú queda en la pausa. La primera vez se enseña jugando, y el botón de Sacudida está oculto hasta que haya parejas que juntar. Para volver a verlo, borrar `vuelco:tutorial` del almacenamiento del navegador.
+- **Arranque y tutorial:** el juego abre directamente en una partida. Excepción: quien ya terminó el tutorial y tiene pendiente el reto del día ve antes el menú, que lo ofrece. La primera vez se enseña jugando, y el botón de Sacudida está oculto hasta que haya parejas que juntar. Para volver a verlo, borrar `vuelco:tutorial` del almacenamiento del navegador.
+- **Reto del día:** la fecha local fija la meta y la semilla del azar (caldero, piezas y Sacudida). Cada pieza generada gasta exactamente un número aleatorio, sea esencia o piedra: así la suerte de cada turno es la misma para todos. Mantenerlo al tocar `Spawner._generate`. Sus puntos también cuentan para el récord.
+- **Colección:** una esencia se descubre al crearla con una fusión; el nivel 1 se conoce desde el principio.
 - **Fin de partida:** muestra una sola meta alcanzable (lo que faltó para el récord si estuvo cerca; si no, la siguiente esencia), con el botón de repetir antes que las estadísticas.

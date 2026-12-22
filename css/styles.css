@@ -239,16 +239,16 @@ html.is-ready .loader {
   color: var(--accent);
 }
 
-/* ---------- Aviso central ---------- */
+/* ---------- Aviso central (por encima de la pieza en mano, sin taparla) ---------- */
 .hud-toast {
   position: absolute;
-  top: 22%;
+  top: calc(50px + var(--safe-top));
   left: 50%;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 2px;
-  padding: 10px 20px;
+  gap: 0;
+  padding: 6px 16px;
   border-radius: var(--radius);
   background: var(--panel);
   border: 1px solid var(--panel-border);
@@ -704,6 +704,7 @@ html.is-ready .loader {
 }
 
 .screen-hint kbd,
+.screen-subtitle kbd,
 .hud-key {
   font-family: ui-monospace, monospace;
 }

@@ -54,6 +54,7 @@ export const PHYSICS = Object.freeze({
 export const DROP = Object.freeze({
   Y: 135,             // Altura desde la que se suelta la pieza
   COOLDOWN: 0.45,     // Tiempo mínimo entre soltados
+  BUFFER_TIME: 0.3,   // Un toque adelantado hasta este tiempo se recuerda y suelta al terminar la espera
   EDGE_PADDING: 2,    // Margen extra respecto a las paredes al apuntar
   INITIAL_VELOCITY_Y: 0,
 });
@@ -127,6 +128,16 @@ export const RENDER = Object.freeze({
 export const AUDIO = Object.freeze({
   MASTER_VOLUME: 0.6,
   MUTED_KEY: 'muted',
+});
+
+/** Vibración (ms, o patrón vibrar/pausa/vibrar). */
+export const HAPTICS = Object.freeze({
+  MERGE_MIN_LEVEL: 6, // Solo las fusiones grandes
+  MERGE: 25,
+  MAX_MERGE: [60, 40, 120],
+  STONE_BREAK: 35,
+  SHAKE: [50, 30, 50],
+  GAME_OVER: 200,
 });
 
 /** Teclas de control en computador. */

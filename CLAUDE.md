@@ -24,7 +24,7 @@ JavaScript puro (módulos ES), Canvas 2D y CSS. Sin dependencias, sin compilaci�
 - `src/physics/`: motor propio de círculos; no conoce las reglas del juego.
 - `src/entities/`: `Essence` y `Stone`, cada una enlazada a su cuerpo físico como `owner`.
 - `src/systems/`: las reglas (Spawner, MergeSystem, ScoreSystem, ShakeSystem, WaveSystem, DangerLine) y `Tutorial` (guía de la primera partida).
-- `src/render/`: dibujo en canvas. `src/ui/`: HUD y pantallas en DOM. `src/input/`: ratón, táctil y teclado.
+- `src/render/`: dibujo en canvas. `src/ui/`: HUD, pantallas en DOM y vibración. `src/input/`: ratón, táctil y teclado.
 - `src/audio/`: sonidos sintetizados con Web Audio, sin archivos.
 - `src/utils/storage.js`: `localStorage` con prefijo `vuelco:` (récord, silencio y tutorial).
 
@@ -47,6 +47,7 @@ Los valores exactos están en `src/config/`.
 - **Piedras:** no se fusionan; se rompen con fusiones que las tocan (normal 1, reforzada 2). Son grandes a propósito: como ocupan el turno de una esencia, si fueran pequeñas o frágiles aliviarían al jugador en vez de amenazarlo. Siempre se anuncian en la vista previa y nunca salen dos seguidas.
 - **Oleadas:** dependen de la puntuación y nunca retroceden.
 - **Nivel máximo:** dos Espíritus (nivel 10) desaparecen y dan una bonificación grande.
+- **Soltar:** hay una espera corta entre piezas. Un toque algo adelantado se recuerda (`requestDrop`) y cae donde se tocó.
 - **Línea límite:** las piezas recién soltadas son inmunes un momento. El contador vuelve a 0 en cuanto ninguna pieza la rebasa.
 - **Récord:** se guarda en disco en cuanto se supera.
 - **Arranque y tutorial:** el juego abre directamente en una partida; el menú queda en la pausa. La primera vez se enseña jugando, y el botón de Sacudida está oculto hasta que haya parejas que juntar. Para volver a verlo, borrar `vuelco:tutorial` del almacenamiento del navegador.

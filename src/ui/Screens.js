@@ -71,7 +71,8 @@ export class Screens {
 
       <section class="screen screen-pause" data-screen="${SCREENS.PAUSE}" aria-labelledby="pause-title" hidden>
         <div class="screen-card">
-          <h2 class="screen-title" id="pause-title">Pausa</h2>
+          <h2 class="screen-title" id="pause-title" data-ref="pauseTitle">Pausa</h2>
+          <p class="screen-subtitle" data-ref="pauseNote" hidden>Perderás esta partida. Pulsa <kbd>R</kbd> otra vez para confirmar.</p>
           <button class="screen-btn is-primary" type="button" data-action="resume">Continuar</button>
           <button class="screen-btn" type="button" data-action="restart">Reiniciar</button>
           <button class="screen-btn is-ghost" type="button" data-action="menu">Menú</button>
@@ -124,11 +125,15 @@ export class Screens {
 
   /**
    * @param {string} name Uno de SCREENS.
-   * @param {{ reason?: string }} [data] Datos extra (p. ej. motivo del fin).
+   * @param {{ reason?: string, askRestart?: boolean }} [data] Datos extra de la pantalla.
    */
   show(name, data = {}) {
     if (!this.screens[name]) throw new Error(`Pantalla desconocida: ${name}`);
     if (name === SCREENS.MENU) this._fillMenu();
+    if (name === SCREENS.PAUSE) {
+      this.el.pauseTitle.textContent = data.askRestart ? '¿Reiniciar?' : 'Pausa';
+      this.el.pauseNote.hidden = !data.askRestart;
+    }
     if (name === SCREENS.GAME_OVER) this._fillGameOver(data.reason);
 
     for (const [key, node] of Object.entries(this.screens)) {

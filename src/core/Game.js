@@ -21,6 +21,7 @@ import { Tutorial } from '../systems/Tutorial.js';
 import { InputManager } from '../input/InputManager.js';
 import { Renderer } from '../render/Renderer.js';
 import { AudioManager } from '../audio/AudioManager.js';
+import { Haptics } from '../ui/Haptics.js';
 import { HUD } from '../ui/HUD.js';
 import { Screens, SCREENS } from '../ui/Screens.js';
 
@@ -35,6 +36,7 @@ export class Game {
     this.canvas = canvas;
     this._gameOverTimer = -1;
     this._gameOverData = null;
+    this._askingRestart = false; // Pausa abierta con la tecla R, a la espera de confirmar
     this._listeners = [];
 
     // ---- Núcleo y simulación ----
@@ -54,6 +56,7 @@ export class Game {
     // ---- Presentación ----
     this.renderer = new Renderer({ canvas, bus, state, world, danger: this.danger, tutorial: this.tutorial });
     this.audio = new AudioManager({ bus });
+    this.haptics = new Haptics({ bus, isMuted: () => this.audio.muted });
     this.hud = new HUD({
       root: hudRoot,
       bus,
@@ -130,6 +133,7 @@ export class Game {
     this.screens.destroy();
     this.renderer.destroy();
     this.audio.destroy();
+    this.haptics.destroy();
     this.merger.destroy();
     this.shaker.destroy();
     this.waves.destroy();
@@ -186,10 +190,13 @@ export class Game {
     this.screens.show(SCREENS.MENU);
   }
 
-  pause() {
+  /** @param {{ askRestart?: boolean }} [options] Pregunta si se quiere reiniciar. */
+  pause({ askRestart = false } = {}) {
     if (!this.state.isPlaying) return;
+    this._askingRestart = askRestart;
+    this.spawner.cancelBuffered();
     this._setPhase(PHASES.PAUSED);
-    this.screens.show(SCREENS.PAUSE);
+    this.screens.show(SCREENS.PAUSE, { askRestart });
     this.bus.emit(EVENTS.GAME_PAUSE, {});
   }
 
@@ -225,7 +232,7 @@ export class Game {
   // ---------------------------------------------------------------------------
 
   drop() {
-    if (this.state.isPlaying) this.spawner.drop();
+    if (this.state.isPlaying) this.spawner.requestDrop();
   }
 
   shake() {
@@ -246,7 +253,16 @@ export class Game {
   _onKey(e) {
     if (e.repeat) return;
     if (KEYS.MUTE.includes(e.code)) this.toggleMute();
-    else if (KEYS.RESTART.includes(e.code) && this.state.isPlaying) this.newGame();
+    else if (KEYS.RESTART.includes(e.code)) this._onRestartKey();
+  }
+
+  /** R pide confirmación (otra R o el botón) si ya hay partida que perder. */
+  _onRestartKey() {
+    if (this.state.isPlaying) {
+      if (this.state.turn > 0) this.pause({ askRestart: true });
+    } else if (this.state.isPaused && this._askingRestart) {
+      this.newGame();
+    }
   }
 
   _onVisibility() {

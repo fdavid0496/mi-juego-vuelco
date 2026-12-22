@@ -34,6 +34,8 @@ export class Spawner {
     this.state = state;
     this.bus = bus;
     this.rng = rng;
+    /** Posición de un toque adelantado, pendiente de soltar (null = ninguno). */
+    this._bufferedX = null;
   }
 
   /** Prepara la cola para una partida nueva. */
@@ -45,6 +47,7 @@ export class Spawner {
     s.next = this._generate();
     s.aimX = (BOWL.LEFT + BOWL.RIGHT) / 2;
     s.dropCooldown = 0;
+    this.cancelBuffered();
     this._emitQueue();
   }
 
@@ -86,6 +89,7 @@ export class Spawner {
     if (this.state.dropCooldown > 0) {
       this.state.dropCooldown = Math.max(0, this.state.dropCooldown - dt);
     }
+    if (this._bufferedX !== null && this.canDrop()) this._dropBuffered();
   }
 
   // ---------------------------------------------------------------------------
@@ -117,6 +121,29 @@ export class Spawner {
 
   canDrop() {
     return this.state.isPlaying && this.state.dropCooldown <= 0 && this.state.current !== null;
+  }
+
+  /**
+   * Petición de soltar del jugador. Si llega un poco antes de tiempo, se
+   * recuerda dónde tocó y se suelta ahí en cuanto se pueda.
+   */
+  requestDrop() {
+    if (this.canDrop()) return this.drop();
+    if (this.state.isPlaying && this.state.dropCooldown <= DROP.BUFFER_TIME) this._bufferedX = this.state.aimX;
+    return null;
+  }
+
+  /** Olvida el toque adelantado (p. ej. al pausar). */
+  cancelBuffered() {
+    this._bufferedX = null;
+  }
+
+  _dropBuffered() {
+    const currentAim = this.state.aimX;
+    this.setAim(this._bufferedX);
+    this.cancelBuffered();
+    this.drop();
+    this.setAim(currentAim); // El jugador puede estar ya apuntando la siguiente
   }
 
   /**

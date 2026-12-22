@@ -203,6 +203,7 @@ export class Renderer {
     this._drawHand(ctx);
     this._drawNextPreview(ctx);
     this._drawEntities(ctx, alpha);
+    this._drawDangerCountdown(ctx);
     this._drawTutorial(ctx);
     this.particles.draw(ctx);
 
@@ -347,19 +348,27 @@ export class Renderer {
     ctx.lineTo(BOWL.RIGHT, y);
     ctx.stroke();
     ctx.restore();
+  }
 
-    // Cuenta atrás
-    if (p > 0) {
-      ctx.save();
-      ctx.font = `800 ${34 + pulse * 6}px system-ui, sans-serif`;
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'bottom';
-      ctx.fillStyle = COLORS.danger;
-      ctx.shadowColor = COLORS.danger;
-      ctx.shadowBlur = 16;
-      ctx.fillText(this.danger.timeLeft.toFixed(1), WORLD.WIDTH / 2, y - 10);
-      ctx.restore();
-    }
+  /** Cuenta atrás de peligro: por delante de las piezas, con borde oscuro para leerse sobre cualquiera. */
+  _drawDangerCountdown(ctx) {
+    const p = this.danger.progress;
+    if (p <= 0) return;
+    const pulse = 0.5 + 0.5 * Math.sin(this.time * (8 + p * 14));
+    const text = this.danger.timeLeft.toFixed(1);
+    const x = WORLD.WIDTH / 2;
+    const y = DANGER.LINE_Y + 50;
+    ctx.save();
+    ctx.font = `800 ${54 + pulse * 8}px system-ui, sans-serif`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.lineJoin = 'round';
+    ctx.lineWidth = 12;
+    ctx.strokeStyle = RENDER.BACKGROUND;
+    ctx.strokeText(text, x, y);
+    ctx.fillStyle = COLORS.danger;
+    ctx.fillText(text, x, y);
+    ctx.restore();
   }
 
   _drawHand(ctx) {

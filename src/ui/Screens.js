@@ -55,8 +55,8 @@ export class Screens {
           <p class="screen-subtitle">Funde esencias en el caldero</p>
           <ul class="screen-rules">
             <li>Suelta esencias: dos iguales se funden en una mayor.</li>
-            <li>Rompe las piedras fundiendo esencias a su lado.</li>
-            <li>Usa la <b>Sacudida</b> cuando el caldero se atasque.</li>
+            <li>Rompe las piedras con fusiones que las toquen.</li>
+            <li>Tras una <b>Sacudida</b>, las fusiones valen el doble 2 segundos.</li>
             <li>Si algo se queda sobre la línea, pierdes.</li>
           </ul>
           <p class="screen-best">Récord <b data-ref="menuBest">0</b></p>

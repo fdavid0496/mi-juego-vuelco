@@ -157,6 +157,7 @@ export class Game {
     this.waves.start();
     this.danger.start();
     this.spawner.start();
+    this.spawner.fillBowl();
     this._gameOverTimer = -1;
     this._gameOverData = null;
   }
@@ -258,6 +259,7 @@ export class Game {
     for (const entity of state.entities) entity.update(step);
     this.merger.update(step);
     this.spawner.update(step);
+    this.shaker.update(step);
     this.danger.update(step);
     state.stats.time += step;
     // Si este paso terminó la partida, no se simulan más en este frame

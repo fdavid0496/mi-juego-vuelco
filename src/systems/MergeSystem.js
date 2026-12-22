@@ -5,7 +5,8 @@
  *  - Dos esencias iguales que se tocan desaparecen y nace una del nivel
  *    siguiente en el punto medio, con una onda de empuje alrededor.
  *  - Dos esencias del nivel máximo se funden y desaparecen (gran bonificación).
- *  - Cada fusión golpea a las piedras pegadas a ella (pueden romperse).
+ *  - Cada fusión golpea a las piedras que toca: las que están pegadas a
+ *    cualquiera de las dos esencias o a la que nace.
  *  - Combo = reacción en cadena: fusiones seguidas (separadas menos de
  *    COMBO_WINDOW) provocadas por la MISMA acción del jugador. Soltar una
  *    pieza o sacudir corta la cadena anterior, así que soltar deprisa no
@@ -108,6 +109,9 @@ export class MergeSystem {
     const vx = (a.body.velocity.x + b.body.velocity.x) / 2;
     const vy = (a.body.velocity.y + b.body.velocity.y) / 2;
 
+    // Zonas que golpean piedras: las dos esencias que desaparecen (y luego la nueva)
+    const zones = [a, b].map((e) => ({ x: e.x, y: e.y, radius: e.radius }));
+
     a.destroy();
     b.destroy();
 
@@ -117,7 +121,7 @@ export class MergeSystem {
     // --- Nivel máximo + nivel máximo: ambas desaparecen ---
     if (fromLevel >= MAX_LEVEL) {
       const radius = getPiece(MAX_LEVEL).radius;
-      this._blast(x, y, radius, [a, b]);
+      this._blast(x, y, radius, [a, b], zones);
       this.bus.emit(EVENTS.MAX_LEVEL_MERGED, { x, y, radius, combo });
       return null;
     }
@@ -129,7 +133,7 @@ export class MergeSystem {
     s.addEntity(essence);
     s.stats.highestLevel = Math.max(s.stats.highestLevel, level);
 
-    this._blast(x, y, essence.radius, essence);
+    this._blast(x, y, essence.radius, essence, zones);
 
     this.bus.emit(EVENTS.PIECE_MERGED, {
       entity: essence,
@@ -146,17 +150,18 @@ export class MergeSystem {
   /**
    * Efectos de la explosión de una fusión: onda de empuje y golpes a piedras.
    * @param {*} exclude Entidad(es) que no reciben el empuje.
+   * @param {Array<{x:number, y:number, radius:number}>} zones Círculos fusionados.
    */
-  _blast(x, y, radius, exclude) {
+  _blast(x, y, radius, exclude, zones) {
     const excluded = (Array.isArray(exclude) ? exclude : [exclude]).map((e) => e.body);
     this.world.applyRadialImpulse(x, y, radius * MERGE.PUSH_RADIUS_FACTOR, MERGE.PUSH_IMPULSE, excluded);
-    this._hitStones(x, y, radius);
+    this._hitStones([...zones, { x, y, radius }]);
   }
 
-  /** Golpea a las piedras pegadas a la fusión; destruye las que se rompen. */
-  _hitStones(x, y, radius) {
+  /** Golpea (una vez) a las piedras que toca alguna zona; destruye las que se rompen. */
+  _hitStones(zones) {
     for (const stone of this.state.stones) {
-      if (!stone.isWithinBlast(x, y, radius)) continue;
+      if (!zones.some((z) => stone.isWithinBlast(z.x, z.y, z.radius))) continue;
       const broken = stone.hit();
       this.bus.emit(EVENTS.STONE_HIT, { stone, broken });
       if (broken) {

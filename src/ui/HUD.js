@@ -12,7 +12,7 @@
  * css/styles.css (clases .hud-*).
  */
 
-import { EVENTS } from '../config/constants.js';
+import { EVENTS, SHAKE } from '../config/constants.js';
 import { clamp01 } from '../utils/math.js';
 
 /** Velocidad del conteo animado de la puntuación (fracción por segundo). */
@@ -21,7 +21,7 @@ const TOAST_TIME = 2.2;
 
 const WAVE_HINTS = Object.freeze({
   1: 'Calma en el caldero',
-  2: 'Empiezan a caer piedras',
+  2: 'Rompe las piedras con fusiones que las toquen',
   3: 'Aparecen piedras reforzadas',
   4: 'Las piedras caen sin tregua',
 });
@@ -109,6 +109,8 @@ export class HUD {
         this._renderWave();
         this.toast(`Oleada ${wave.id} · ${wave.name}`, WAVE_HINTS[wave.id]);
       }),
+      bus.on(EVENTS.SHAKE_USED, () =>
+        this.toast(`¡Puntos x${SHAKE.BONUS_MULTIPLIER}!`, 'Fusiona ahora', 'gold big', SHAKE.BONUS_TIME)),
       bus.on(EVENTS.HIGH_SCORE, () => this.toast('¡Nuevo récord!', null, 'gold')),
       bus.on(EVENTS.GAME_START, () => this.reset()),
     ];
@@ -178,9 +180,10 @@ export class HUD {
    * Muestra un aviso breve en el centro superior.
    * @param {string} title
    * @param {string|null} [subtitle]
-   * @param {string} [variant] Clase de estilo extra (p. ej. 'gold').
+   * @param {string} [variant] Clases de estilo extra (p. ej. 'gold').
+   * @param {number} [time] Segundos visible.
    */
-  toast(title, subtitle = null, variant = '') {
+  toast(title, subtitle = null, variant = '', time = TOAST_TIME) {
     const t = this.el.toast;
     t.innerHTML = '';
     const strong = document.createElement('strong');
@@ -192,7 +195,7 @@ export class HUD {
       t.append(small);
     }
     t.className = `hud-toast is-visible ${variant}`.trim();
-    this._toastTimer = TOAST_TIME;
+    this._toastTimer = time;
   }
 
   hideToast() {

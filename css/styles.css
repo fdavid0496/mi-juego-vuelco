@@ -282,6 +282,24 @@ html.is-ready .loader {
   color: var(--gold);
 }
 
+/* Aviso grande: dentro del caldero y sin panel, para no tapar la pieza en mano */
+.hud-toast.big {
+  top: 36%;
+  background: none;
+  border-color: transparent;
+  backdrop-filter: none;
+  text-shadow: 0 2px 8px #000;
+}
+
+.hud-toast.big strong {
+  font-size: 32px;
+}
+
+.hud-toast.big span {
+  font-size: 14px;
+  color: var(--text);
+}
+
 /* ---------- Botones pequeños (pausa / sonido) ---------- */
 .hud-controls {
   position: absolute;

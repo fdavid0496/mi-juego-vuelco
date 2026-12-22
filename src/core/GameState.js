@@ -59,6 +59,7 @@ export class GameState {
 
     // Sacudida
     this.shakeCharge = SHAKE.INITIAL_CHARGE; // 0..1
+    this.shakeBonusTimer = 0;      // Segundos restantes de puntos extra tras sacudir
 
     // Oleadas
     this.wave = WAVES[0];

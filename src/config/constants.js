@@ -12,16 +12,16 @@ export const DEBUG = false;
 
 /** Espacio lógico del juego (independiente de la resolución real). */
 export const WORLD = Object.freeze({
-  WIDTH: 600,
-  HEIGHT: 900,
+  WIDTH: 500,
+  HEIGHT: 780,
 });
 
 /** Geometría del caldero (contenedor). Coordenadas lógicas, origen arriba-izquierda. */
 export const BOWL = Object.freeze({
-  LEFT: 60,
-  RIGHT: 540,
+  LEFT: 50,
+  RIGHT: 450,
   TOP: 190,           // Borde superior visual del caldero
-  BOTTOM: 860,        // Fondo interior
+  BOTTOM: 740,        // Fondo interior
   WALL_THICKNESS: 40, // Grosor de colisión de paredes y fondo
   CORNER_RADIUS: 70,  // Redondeo visual de las esquinas inferiores
 });
@@ -58,6 +58,13 @@ export const DROP = Object.freeze({
   INITIAL_VELOCITY_Y: 0,
 });
 
+/** Contenido inicial del caldero (se baraja, sin iguales contiguas). */
+export const START = Object.freeze({
+  LEVELS: Object.freeze([3, 3, 2, 2, 1, 1]),
+  GAP: 3,   // Separación horizontal entre piezas
+  LIFT: 20, // Altura sobre el fondo: caen y se asientan al empezar
+});
+
 /** Fusión de piezas. */
 export const MERGE = Object.freeze({
   PUSH_RADIUS_FACTOR: 2.2, // Radio de la onda de empuje = radio de la pieza nueva * factor
@@ -69,9 +76,11 @@ export const MERGE = Object.freeze({
 /** Sacudida del caldero. Valores de carga en fracción (0..1). */
 export const SHAKE = Object.freeze({
   INITIAL_CHARGE: 1.0,
-  CHARGE_PER_DROP: 0.05,  // Recarga por pieza soltada (la mayor parte viene de fusiones y combos)
-  CHARGE_PER_MERGE: 0.05,
-  CHARGE_PER_COMBO_MERGE: 0.10, // Extra por cada fusión encadenada (combo ≥ 2)
+  CHARGE_PER_DROP: 0.02,  // Recarga por pieza soltada (la mayor parte viene de las cadenas)
+  CHARGE_PER_MERGE: 0.03,
+  CHARGE_PER_COMBO_MERGE: 0.12, // Extra por cada fusión encadenada (combo ≥ 2)
+  BONUS_TIME: 2.0,              // Segundos tras sacudir en los que las fusiones valen más
+  BONUS_MULTIPLIER: 2,          // Multiplicador de esas fusiones (se multiplica con el de combo)
   IMPULSE_UP: 900,              // Impulso vertical base
   IMPULSE_UP_VARIANCE: 250,
   IMPULSE_SIDE: 350,            // Impulso lateral aleatorio máximo
@@ -90,13 +99,13 @@ export const DANGER = Object.freeze({
 
 /** Piezas bloqueadas (piedras). */
 export const STONE = Object.freeze({
-  RADIUS: 34,
+  RADIUS: 46,              // Grandes a propósito: si ocupan poco, son un alivio y no una amenaza
   DENSITY_MULTIPLIER: 1.8, // Más pesadas que una esencia del mismo tamaño
-  BREAK_DISTANCE: 28,      // Distancia extra (borde a borde) a la que una fusión la golpea
+  BREAK_DISTANCE: 4,       // Holgura (borde a borde) para considerar que la fusión la toca
   NORMAL_HITS: 1,
   REINFORCED_HITS: 2,
-  BREAK_SCORE: 25,         // Puntos al destruir una piedra normal
-  REINFORCED_BREAK_SCORE: 60,
+  BREAK_SCORE: 10,         // Puntos al destruir una piedra normal
+  REINFORCED_BREAK_SCORE: 25,
 });
 
 /** Puntuación. */

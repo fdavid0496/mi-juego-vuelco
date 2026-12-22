@@ -12,9 +12,9 @@
 
 export const WAVES = Object.freeze([
   { id: 1, name: 'Calma',     minScore: 0,    stoneInterval: null, reinforcedChance: 0 },
-  { id: 2, name: 'Impureza',  minScore: 500,  stoneInterval: 12,   reinforcedChance: 0 },
-  { id: 3, name: 'Corrosión', minScore: 1500, stoneInterval: 9,    reinforcedChance: 0.25 },
-  { id: 4, name: 'Petrificación', minScore: 3500, stoneInterval: 7, reinforcedChance: 0.5 },
+  { id: 2, name: 'Impureza',  minScore: 250,  stoneInterval: 9,   reinforcedChance: 0 },
+  { id: 3, name: 'Corrosión', minScore: 800,  stoneInterval: 7,    reinforcedChance: 0.4 },
+  { id: 4, name: 'Petrificación', minScore: 2000, stoneInterval: 5, reinforcedChance: 0.7 },
 ]);
 
 /** Prohíbe dos piedras consecutivas en la cola de piezas. */

@@ -3,13 +3,14 @@
  *
  *  - Fusión: puntos de la pieza creada × multiplicador de combo.
  *  - Nivel máximo + máximo: bonificación grande × multiplicador de combo.
+ *  - Tras una Sacudida, las fusiones se multiplican además por BONUS_MULTIPLIER.
  *  - Piedra rota: puntos fijos según su tipo.
  *
  * Multiplicador de combo: x1, x1.5, x2, x2.5… (hasta COMBO_MULTIPLIER_MAX).
  * Guarda el récord al terminar la partida.
  */
 
-import { SCORE, EVENTS } from '../config/constants.js';
+import { SCORE, SHAKE, EVENTS } from '../config/constants.js';
 import { getPiece } from '../config/pieces.js';
 
 /** Multiplicador de puntos para un valor de combo (1 = sin combo). */
@@ -36,13 +37,19 @@ export class ScoreSystem {
     ];
   }
 
+  /** Multiplicador total de una fusión: combo × bono de Sacudida. */
+  _mergeMultiplier(combo) {
+    const bonus = this.state.shakeBonusTimer > 0 ? SHAKE.BONUS_MULTIPLIER : 1;
+    return comboMultiplier(combo) * bonus;
+  }
+
   _onMerge({ level, combo, x, y }) {
-    const multiplier = comboMultiplier(combo);
+    const multiplier = this._mergeMultiplier(combo);
     this.add(getPiece(level).score * multiplier, { x, y, multiplier, reason: 'merge' });
   }
 
   _onMaxMerge({ combo, x, y }) {
-    const multiplier = comboMultiplier(combo);
+    const multiplier = this._mergeMultiplier(combo);
     this.add(SCORE.MAX_LEVEL_BONUS * multiplier, { x, y, multiplier, reason: 'maxMerge' });
   }
 

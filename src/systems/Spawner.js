@@ -12,7 +12,7 @@
  *  - Nunca se generan dos piedras seguidas.
  */
 
-import { DROP, BOWL, EVENTS, STONE } from '../config/constants.js';
+import { DROP, BOWL, START, EVENTS, STONE } from '../config/constants.js';
 import { getSpawnTable, STONE_TYPES, getPiece } from '../config/pieces.js';
 import { NO_CONSECUTIVE_STONES } from '../config/waves.js';
 import { QUEUE_KINDS } from '../core/GameState.js';
@@ -46,6 +46,40 @@ export class Spawner {
     s.aimX = (BOWL.LEFT + BOWL.RIGHT) / 2;
     s.dropCooldown = 0;
     this._emitQueue();
+  }
+
+  /**
+   * Coloca las esencias iniciales en el fondo, en orden aleatorio y sin dos
+   * iguales contiguas (así no hay fusiones que el jugador no haya provocado).
+   */
+  fillBowl() {
+    const levels = this._startOrder();
+    const width = levels.reduce((sum, l) => sum + getPiece(l).radius * 2, 0) + START.GAP * (levels.length - 1);
+    let x = (BOWL.LEFT + BOWL.RIGHT - width) / 2;
+    for (const level of levels) {
+      const r = getPiece(level).radius;
+      this.state.addEntity(new Essence(this.world, { level, x: x + r, y: BOWL.BOTTOM - r - START.LIFT }));
+      x += r * 2 + START.GAP;
+    }
+  }
+
+  /** Orden aleatorio de START.LEVELS evitando iguales contiguas. */
+  _startOrder() {
+    const pool = [...START.LEVELS];
+    const order = [];
+    while (pool.length > 0) {
+      const last = order[order.length - 1];
+      const count = (level) => pool.filter((l) => l === level).length;
+      const options = pool.filter((l) => l !== last);
+      const from = options.length > 0 ? options : pool;
+      // Prioriza el nivel más repetido para no quedarse solo con iguales al final
+      const max = Math.max(...from.map(count));
+      const best = from.filter((l) => count(l) === max);
+      const level = best[this.rng.int(0, best.length - 1)];
+      pool.splice(pool.indexOf(level), 1);
+      order.push(level);
+    }
+    return order;
   }
 
   update(dt) {

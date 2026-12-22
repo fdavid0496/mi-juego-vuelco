@@ -32,7 +32,7 @@ JavaScript puro (módulos ES), Canvas 2D y CSS. Sin dependencias, sin compilaci�
 
 - Los números de diseño van en `src/config/`, no escritos a mano en otros módulos.
 - Los sistemas se comunican por el `EventBus`, con los nombres de `EVENTS`.
-- El mundo usa coordenadas lógicas fijas de 600×900 (la cámara las escala) y tiempo en segundos.
+- El mundo usa coordenadas lógicas fijas de 500×780 (la cámara las escala) y tiempo en segundos.
 - Comentarios, textos y nombres de pruebas en español; identificadores en inglés.
 - Quien se suscribe a eventos cancela sus suscripciones en `destroy()`.
 
@@ -41,9 +41,10 @@ JavaScript puro (módulos ES), Canvas 2D y CSS. Sin dependencias, sin compilaci�
 Los valores exactos están en `src/config/`.
 
 - **Combo:** es una reacción en cadena provocada por una misma acción. Soltar una pieza o sacudir corta la cadena, para que soltar deprisa no infle los puntos.
-- **Sacudida:** empieza cargada y solo se usa con la carga completa. Se recarga al soltar y al fusionar, y más rápido con cadenas. Las piezas grandes saltan menos.
+- **Sacudida:** empieza cargada y solo se usa con la carga completa. Se recarga sobre todo con cadenas. Durante 2 s después de sacudir, las fusiones valen el doble. Las piezas grandes saltan menos.
 - **Aparición de esencias:** se empieza solo con niveles 1 y 2. El 3 se habilita al crear un nivel 5 y el 4 al crear un nivel 6, primero con poca frecuencia. Depende de lo que crea el jugador, no del tiempo ni de los puntos.
-- **Piedras:** no se fusionan; se rompen con fusiones cercanas (normal 1, reforzada 2). Siempre se anuncian en la vista previa y nunca salen dos seguidas.
+- **Inicio y ritmo:** el caldero empieza con algunas esencias dentro. El objetivo de diseño es que la partida típica dure 3–4 minutos y el primer susto llegue antes de los 2. Ajustar con el tamaño del caldero y las piedras, no con la velocidad.
+- **Piedras:** no se fusionan; se rompen con fusiones que las tocan (normal 1, reforzada 2). Son grandes a propósito: como ocupan el turno de una esencia, si fueran pequeñas o frágiles aliviarían al jugador en vez de amenazarlo. Siempre se anuncian en la vista previa y nunca salen dos seguidas.
 - **Oleadas:** dependen de la puntuación y nunca retroceden.
 - **Nivel máximo:** dos Espíritus (nivel 10) desaparecen y dan una bonificación grande.
 - **Línea límite:** las piezas recién soltadas son inmunes un momento. El contador vuelve a 0 en cuanto ninguna pieza la rebasa.

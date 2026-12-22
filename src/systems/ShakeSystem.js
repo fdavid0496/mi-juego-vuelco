@@ -8,6 +8,9 @@
  *  - +CHARGE_PER_COMBO_MERGE extra por cada fusión encadenada (combo ≥ 2).
  *  - Solo se puede usar con la carga completa.
  *
+ * Bono: durante BONUS_TIME tras sacudir, las fusiones puntúan más (lo aplica
+ * ScoreSystem leyendo state.shakeBonusTimer).
+ *
  * Efecto: todas las piezas reciben un golpe seco hacia arriba con un
  * componente lateral aleatorio. Las más grandes (pesadas) saltan menos.
  */
@@ -55,6 +58,12 @@ export class ShakeSystem {
     return this.state.isPlaying && this.isReady;
   }
 
+  /** Consume el tiempo de bono. Llamar en cada paso fijo. */
+  update(dt) {
+    const s = this.state;
+    if (s.shakeBonusTimer > 0) s.shakeBonusTimer = Math.max(0, s.shakeBonusTimer - dt);
+  }
+
   _onMerge({ combo }) {
     let amount = SHAKE.CHARGE_PER_MERGE;
     if (combo >= 2) amount += SHAKE.CHARGE_PER_COMBO_MERGE;
@@ -93,6 +102,7 @@ export class ShakeSystem {
 
     const s = this.state;
     s.shakeCharge = 0;
+    s.shakeBonusTimer = SHAKE.BONUS_TIME;
     s.stats.shakesUsed++;
     this.bus.emit(EVENTS.SHAKE_USED, {
       intensity: SHAKE.CAMERA_SHAKE,

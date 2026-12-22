@@ -68,8 +68,8 @@ export class Stone extends Entity {
   }
 
   /**
-   * Comprueba si una fusión en (x, y) que crea una pieza de radio `mergeRadius`
-   * ocurre lo bastante pegada a la piedra como para golpearla.
+   * Comprueba si un círculo de una fusión, en (x, y) y de radio `mergeRadius`,
+   * toca la piedra (con la holgura BREAK_DISTANCE).
    */
   isWithinBlast(x, y, mergeRadius) {
     const dx = this.x - x;

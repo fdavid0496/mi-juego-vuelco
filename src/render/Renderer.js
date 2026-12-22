@@ -15,7 +15,7 @@
  * (partículas y temblor de cámara). El HUD con DOM vive en ui/HUD.js.
  */
 
-import { WORLD, BOWL, DANGER, DROP, RENDER, EVENTS, DEBUG, SHAKE } from '../config/constants.js';
+import { WORLD, BOWL, DANGER, DROP, RENDER, EVENTS, DEBUG, SHAKE, STONE } from '../config/constants.js';
 import { STONE_STYLES, getPiece } from '../config/pieces.js';
 import { QUEUE_KINDS } from '../core/GameState.js';
 import { ENTITY_TYPES } from '../entities/Entity.js';
@@ -28,6 +28,7 @@ import { rgba } from '../utils/color.js';
 
 const COLORS = Object.freeze({
   danger: '#ff4d6d',
+  gold: '#ffd60a',
   text: '#e6e1ff',
   textDim: '#8f86b8',
   rim: '#6b5f8a',
@@ -38,7 +39,7 @@ const COLORS = Object.freeze({
 });
 
 /** Posición de la vista previa "siguiente" (coordenadas lógicas). */
-const NEXT_PREVIEW = Object.freeze({ x: 535, y: 52, maxRadius: 26 });
+const NEXT_PREVIEW = Object.freeze({ x: WORLD.WIDTH - 65, y: 52, maxRadius: 26 });
 const AMBIENT_MOTES = 26;
 const MAX_MERGE_SHAKE_LEVEL_FACTOR = 0.6; // Temblor leve en fusiones grandes
 
@@ -166,6 +167,7 @@ export class Renderer {
 
     camera.applyWorld(ctx);
     this._drawMotes(ctx);
+    this._drawShakeBonus(ctx);
     this._drawDangerLine(ctx);
     this._drawHand(ctx);
     this._drawNextPreview(ctx);
@@ -273,6 +275,27 @@ export class Renderer {
     }
   }
 
+  /** Resplandor dorado del caldero mientras dura el bono de la Sacudida. */
+  _drawShakeBonus(ctx) {
+    const t = this.state.shakeBonusTimer / SHAKE.BONUS_TIME;
+    if (t <= 0) return;
+    const { LEFT: l, RIGHT: r, TOP: top, BOTTOM: b, CORNER_RADIUS: cr } = BOWL;
+    ctx.save();
+    ctx.strokeStyle = rgba(COLORS.gold, 0.25 + 0.75 * t);
+    ctx.fillStyle = rgba(COLORS.gold, 0.1 * t);
+    ctx.lineWidth = 6;
+    ctx.beginPath();
+    ctx.moveTo(l - 5, top);
+    ctx.lineTo(l - 5, b - cr);
+    ctx.arcTo(l - 5, b + 5, l + cr, b + 5, cr + 5);
+    ctx.lineTo(r - cr, b + 5);
+    ctx.arcTo(r + 5, b + 5, r + 5, b - cr, cr + 5);
+    ctx.lineTo(r + 5, top);
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+  }
+
   _drawDangerLine(ctx) {
     const p = this.danger.progress;
     const y = DANGER.LINE_Y;
@@ -339,7 +362,7 @@ export class Renderer {
     if (!item) return;
     const { x, y, maxRadius } = NEXT_PREVIEW;
     const isStone = item.kind === QUEUE_KINDS.STONE;
-    const radius = isStone ? maxRadius : getPiece(item.level).radius;
+    const radius = isStone ? STONE.RADIUS : getPiece(item.level).radius;
     const scale = Math.min(1, maxRadius / radius);
 
     ctx.save();

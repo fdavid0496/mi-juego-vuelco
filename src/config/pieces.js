@@ -4,6 +4,7 @@
  *
  * - radius: radio lógico de colisión.
  * - color / glow / core: colores base, de resplandor y del núcleo brillante.
+ * - rune: (opcional) color de la runa; por defecto se usa `core`. Para piezas claras.
  * - symbol: identificador de la runa que dibuja PieceRenderer.
  * - score: puntos que otorga CREAR esta pieza mediante una fusión.
  */
@@ -17,7 +18,7 @@ export const PIECES = Object.freeze([
   { level: 6,  name: 'Marea',     radius: 65,  color: '#3a86ff', glow: '#86b6ff', core: '#e3eeff', symbol: 'diamond',  score: 28 },
   { level: 7,  name: 'Éter',      radius: 80,  color: '#8338ec', glow: '#b585ff', core: '#f0e5ff', symbol: 'moon',     score: 38 },
   { level: 8,  name: 'Astral',    radius: 97,  color: '#d63bd6', glow: '#f08bf0', core: '#ffe3ff', symbol: 'star',     score: 50 },
-  { level: 9,  name: 'Quimera',   radius: 118, color: '#f2f2f2', glow: '#ffffff', core: '#ffffff', symbol: 'eye',      score: 64 },
+  { level: 9,  name: 'Quimera',   radius: 118, color: '#f2f2f2', glow: '#ffffff', core: '#ffffff', rune: '#2a1a4a', symbol: 'eye',      score: 64 },
   { level: 10, name: 'Espíritu',  radius: 145, color: '#ffbe0b', glow: '#fff3b0', core: '#ffffff', symbol: 'spirit',   score: 80 },
 ]);
 
@@ -25,15 +26,35 @@ export const MIN_LEVEL = 1;
 export const MAX_LEVEL = PIECES.length;
 
 /**
- * Tabla de aparición al soltar: solo niveles 1–4, más seguido las pequeñas.
- * Los pesos son relativos (aquí suman 100 → equivalen a porcentajes).
+ * Etapas de aparición al soltar, según la esencia más alta CREADA en la partida.
+ * Se empieza solo con niveles 1–2; los niveles 3 y 4 entran con poca
+ * frecuencia cuando el jugador ya domina piezas mayores, y nunca retroceden.
+ *
+ * - minLevel: nivel más alto creado desde el que se activa la etapa.
+ * - table: pesos relativos (suman 100 → equivalen a porcentajes).
  */
-export const SPAWN_TABLE = Object.freeze([
-  { level: 1, weight: 40 },
-  { level: 2, weight: 30 },
-  { level: 3, weight: 20 },
-  { level: 4, weight: 10 },
+export const SPAWN_STAGES = Object.freeze([
+  { minLevel: 0, table: [{ level: 1, weight: 60 }, { level: 2, weight: 40 }] },
+  { minLevel: 5, table: [{ level: 1, weight: 50 }, { level: 2, weight: 35 }, { level: 3, weight: 15 }] },
+  { minLevel: 6, table: [{ level: 1, weight: 44 }, { level: 2, weight: 32 }, { level: 3, weight: 19 }, { level: 4, weight: 5 }] },
+  { minLevel: 7, table: [{ level: 1, weight: 40 }, { level: 2, weight: 30 }, { level: 3, weight: 20 }, { level: 4, weight: 10 }] },
 ]);
+
+/** Tabla de la última etapa (reparto completo). */
+export const SPAWN_TABLE = SPAWN_STAGES[SPAWN_STAGES.length - 1].table;
+
+/**
+ * Tabla de aparición activa según la esencia más alta creada.
+ * @param {number} highestLevel 0 si aún no hubo fusiones.
+ */
+export function getSpawnTable(highestLevel) {
+  let current = SPAWN_STAGES[0];
+  for (const stage of SPAWN_STAGES) {
+    if (highestLevel >= stage.minLevel) current = stage;
+    else break;
+  }
+  return current.table;
+}
 
 /** Tipos de piedra bloqueada. */
 export const STONE_TYPES = Object.freeze({

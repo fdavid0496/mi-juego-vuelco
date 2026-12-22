@@ -3,7 +3,8 @@
  * soltado.
  *
  * Reglas:
- *  - Las esencias salen de los niveles 1–4 según SPAWN_TABLE.
+ *  - Las esencias salen según SPAWN_STAGES: al principio solo niveles 1–2;
+ *    los niveles 3 y 4 se habilitan al crear esencias más altas.
  *  - Según la oleada activa, cada `stoneInterval` turnos se genera una piedra
  *    (normal o reforzada según `reinforcedChance`).
  *  - Las piezas se generan un turno antes de usarse, así una piedra se ve
@@ -12,7 +13,7 @@
  */
 
 import { DROP, BOWL, EVENTS, STONE } from '../config/constants.js';
-import { SPAWN_TABLE, STONE_TYPES, getPiece } from '../config/pieces.js';
+import { getSpawnTable, STONE_TYPES, getPiece } from '../config/pieces.js';
 import { NO_CONSECUTIVE_STONES } from '../config/waves.js';
 import { QUEUE_KINDS } from '../core/GameState.js';
 import { Essence } from '../entities/Essence.js';
@@ -136,7 +137,7 @@ export class Spawner {
     }
 
     s.lastWasStone = false;
-    const level = this.rng.weightedPick(SPAWN_TABLE, (entry) => entry.weight).level;
+    const level = this.rng.weightedPick(getSpawnTable(s.stats.highestLevel), (entry) => entry.weight).level;
     return { kind: QUEUE_KINDS.ESSENCE, level };
   }
 

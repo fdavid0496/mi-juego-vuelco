@@ -148,8 +148,9 @@ export class PieceRenderer {
     const rune = createCanvas(px, px);
     const rg = rune.getContext('2d');
     rg.translate(c, c);
-    rg.strokeStyle = rgba(def.core, 0.9);
-    rg.fillStyle = rgba(def.core, 0.9);
+    const runeColor = def.rune ?? def.core;
+    rg.strokeStyle = rgba(runeColor, 0.9);
+    rg.fillStyle = rgba(runeColor, 0.9);
     rg.lineWidth = Math.max(1, r * 0.09);
     rg.lineCap = 'round';
     rg.lineJoin = 'round';

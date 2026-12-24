@@ -23,10 +23,10 @@ JavaScript puro (módulos ES), Canvas 2D y CSS. Sin dependencias, sin compilaci�
 - `src/core/`: `GameState` (única fuente de verdad de la partida), `EventBus`, `GameLoop` (paso fijo de 1/120 s).
 - `src/physics/`: motor propio de círculos; no conoce las reglas del juego.
 - `src/entities/`: `Essence` y `Stone`, cada una enlazada a su cuerpo físico como `owner`.
-- `src/systems/`: las reglas (Spawner, MergeSystem, ScoreSystem, ShakeSystem, WaveSystem, DangerLine) `Tutorial` (guía de la primera partida), `DailyChallenge` (reto del día) y `Collection` (esencias descubiertas).
+- `src/systems/`: las reglas (Spawner, MergeSystem, ScoreSystem, ShakeSystem, WaveSystem, DangerLine) `Tutorial` (guía de la primera partida), `DailyChallenge` (reto del día) y `Collection` (esencias descubiertas), `MatchSave` (partida en curso).
 - `src/render/`: dibujo en canvas. `src/ui/`: HUD, pantallas en DOM y vibración. `src/input/`: ratón, táctil y teclado.
 - `src/audio/`: sonidos sintetizados con Web Audio, sin archivos.
-- `src/utils/storage.js`: `localStorage` con prefijo `vuelco:` (récord, silencio, tutorial, reto y colección).
+- `src/utils/storage.js`: `localStorage` con prefijo `vuelco:` (récord, silencio, tutorial, reto, colección y partida en curso).
 
 ## Convenciones del código
 
@@ -49,8 +49,11 @@ Los valores exactos están en `src/config/`.
 - **Nivel máximo:** dos Espíritus (nivel 10) desaparecen y dan una bonificación grande.
 - **Soltar:** hay una espera corta entre piezas. Un toque algo adelantado se recuerda (`requestDrop`) y cae donde se tocó.
 - **Línea límite:** las piezas recién soltadas son inmunes un momento. El contador vuelve a 0 en cuanto ninguna pieza la rebasa.
+- **Partida en curso:** se guarda tras cada pieza y al pausar u ocultar la página, y se borra al terminar, reiniciar o ir al menú. Al añadir un dato a `GameState` que importe entre pasos, añadirlo también a `MatchSave`; si cambian el formato, el caldero o los niveles, subir `MATCH_SAVE.VERSION`.
+- **Dibujos guardados:** el celular puede vaciar en cualquier momento los lienzos pre-dibujados (fondo y esencias). Todo lienzo guardado se crea con `createLayer` (`render/layer.js`) y debe poder rehacerse desde `Renderer.invalidate()`; nunca suponer que conserva su contenido.
+- **Errores:** un fallo en un cuadro no detiene el juego; si se repite `UI.MAX_FRAME_ERRORS` cuadros seguidos, se detiene y ofrece recargar.
 - **Récord:** se guarda en disco en cuanto se supera.
-- **Arranque y tutorial:** el juego abre directamente en una partida. Excepción: quien ya terminó el tutorial y tiene pendiente el reto del día ve antes el menú, que lo ofrece. La primera vez se enseña jugando, y el botón de Sacudida está oculto hasta que haya parejas que juntar. Para volver a verlo, borrar `vuelco:tutorial` del almacenamiento del navegador.
+- **Arranque y tutorial:** el juego abre directamente en una partida. Excepciones: si hay una partida guardada, la retoma en pausa; y quien ya terminó el tutorial y tiene pendiente el reto del día ve antes el menú, que lo ofrece. La primera vez se enseña jugando, y el botón de Sacudida está oculto hasta que haya parejas que juntar. Para volver a verlo, borrar `vuelco:tutorial` del almacenamiento del navegador.
 - **Reto del día:** la fecha local fija la meta y la semilla del azar (caldero, piezas y Sacudida). Cada pieza generada gasta exactamente un número aleatorio, sea esencia o piedra: así la suerte de cada turno es la misma para todos. Mantenerlo al tocar `Spawner._generate`. Sus puntos también cuentan para el récord.
 - **Colección:** una esencia se descubre al crearla con una fusión; el nivel 1 se conoce desde el principio.
 - **Fin de partida:** muestra una sola meta alcanzable (lo que faltó para el récord si estuvo cerca; si no, la siguiente esencia), con el botón de repetir antes que las estadísticas.

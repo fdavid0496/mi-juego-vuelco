@@ -18,6 +18,15 @@ export class Random {
     this._state = this.seed;
   }
 
+  /** Punto actual de la secuencia: permite guardarla y continuarla después. */
+  get state() {
+    return this._state;
+  }
+
+  set state(value) {
+    this._state = value >>> 0;
+  }
+
   /** Flotante en [0, 1). */
   next() {
     let t = (this._state = (this._state + 0x6d2b79f5) >>> 0);

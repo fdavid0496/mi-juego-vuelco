@@ -87,9 +87,13 @@ export class DailyChallenge {
     return VALUE_OF[this.goal.type](this.state);
   }
 
-  /** Prepara la partida: del reto o libre. */
-  setActive(active) {
-    this._matchDay = dayNumber(this.now());
+  /**
+   * Prepara la partida: del reto o libre.
+   * @param {boolean} active
+   * @param {number} [day] Día del reto (solo al retomar una partida guardada).
+   */
+  setActive(active, day = dayNumber(this.now())) {
+    this._matchDay = day;
     this.active = active;
   }
 

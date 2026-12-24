@@ -45,7 +45,6 @@ export class Screens {
     this.state = state;
     this.daily = daily;
     this.collection = collection;
-    this._icons = null; // Esencias dibujadas una vez, al abrir la colección
     this.handlers = handlers;
     this.current = null;
 
@@ -154,14 +153,14 @@ export class Screens {
 
   /**
    * @param {string} name Uno de SCREENS.
-   * @param {{ reason?: string, askRestart?: boolean }} [data] Datos extra de la pantalla.
+   * @param {{ reason?: string, askRestart?: boolean, restored?: boolean }} [data] Datos extra de la pantalla.
    */
   show(name, data = {}) {
     if (!this.screens[name]) throw new Error(`Pantalla desconocida: ${name}`);
     if (name === SCREENS.MENU) this._fillMenu();
     if (name === SCREENS.COLLECTION) this._fillCollection();
     if (name === SCREENS.PAUSE) {
-      this.el.pauseTitle.textContent = data.askRestart ? '¿Reiniciar?' : 'Pausa';
+      this.el.pauseTitle.textContent = data.askRestart ? '¿Reiniciar?' : data.restored ? 'Partida guardada' : 'Pausa';
       this.el.pauseNote.hidden = !data.askRestart;
     }
     if (name === SCREENS.GAME_OVER) this._fillGameOver(data.reason);
@@ -211,7 +210,7 @@ export class Screens {
   _fillCollection() {
     if (!this.collection) return;
     const { collection } = this;
-    this._icons ??= this._buildIcons();
+    const icons = this._buildIcons(); // En cada apertura: el dispositivo pudo borrar los anteriores
     this.el.collectionCount.textContent =
       collection.discovered === collection.total
         ? '¡Has creado todas las esencias!'
@@ -229,7 +228,7 @@ export class Screens {
         const mystery = document.createElement('span');
         mystery.className = 'collection-mystery';
         mystery.textContent = '?';
-        item.append(known ? this._icons[level - 1] : mystery, label, times);
+        item.append(known ? icons[level - 1] : mystery, label, times);
         return item;
       }),
     );

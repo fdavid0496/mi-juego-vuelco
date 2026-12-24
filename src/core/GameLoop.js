@@ -10,6 +10,7 @@
  *  - El dt de un frame se limita a MAX_FRAME_TIME (tras un tirón o pestaña oculta).
  *  - Máximo de pasos por frame para evitar la "espiral de la muerte".
  *  - Al volver de una pestaña oculta se reinicia el reloj (sin saltos).
+ *  - Un error en un cuadro no detiene el bucle: se avisa con `onError`.
  *  - `simulating = false` congela la simulación (pausa/menú) sin parar el render.
  *
  * raf/now/document son inyectables para poder probarlo sin navegador real.
@@ -26,6 +27,7 @@ export class GameLoop {
    * @param {(step:number)=>void} [opts.fixedUpdate]
    * @param {(dt:number)=>void} [opts.update]
    * @param {(alpha:number)=>void} [opts.render]
+   * @param {(error:Error, streak:number)=>void} [opts.onError] `streak`: cuadros seguidos con error.
    * @param {number} [opts.step]
    * @param {(cb:FrameRequestCallback)=>number} [opts.raf]
    * @param {(id:number)=>void} [opts.caf]
@@ -36,6 +38,7 @@ export class GameLoop {
     fixedUpdate = () => {},
     update = () => {},
     render = () => {},
+    onError = (error) => console.error(error),
     step = PHYSICS.FIXED_DT,
     raf = (cb) => requestAnimationFrame(cb),
     caf = (id) => cancelAnimationFrame(id),
@@ -45,6 +48,7 @@ export class GameLoop {
     this.fixedUpdate = fixedUpdate;
     this.update = update;
     this.render = render;
+    this.onError = onError;
     this.step = step;
     this._raf = raf;
     this._caf = caf;
@@ -60,6 +64,7 @@ export class GameLoop {
     this.steps = 0;
     /** Tiempo de simulación descartado por exceso de pasos. */
     this.droppedTime = 0;
+    this._errorStreak = 0;
 
     this._frame = this._frame.bind(this);
     this._onVisibility = this._onVisibility.bind(this);
@@ -133,7 +138,13 @@ export class GameLoop {
     const now = timestamp ?? this._now();
     const dt = (now - this.lastTime) / 1000;
     this.lastTime = now;
-    this.tick(dt);
+    try {
+      this.tick(dt);
+      this._errorStreak = 0;
+    } catch (error) {
+      this._errorStreak++;
+      this.onError(error, this._errorStreak);
+    }
     if (this.running) this.frameId = this._raf(this._frame);
   }
 

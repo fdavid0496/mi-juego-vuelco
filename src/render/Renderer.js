@@ -3,7 +3,8 @@
  *
  * Orden de capas:
  *  1. Fondo + caldero (pre-renderizados en un lienzo estático; solo se
- *     regeneran al cambiar el tamaño de pantalla).
+ *     regeneran al cambiar el tamaño de pantalla o si el dispositivo borra
+ *     su contenido, ver layer.js).
  *  2. Motas de ambiente.
  *  3. Línea límite (con aviso y cuenta atrás en peligro).
  *  4. Guía de apuntado + pieza en la mano + vista previa de la siguiente.
@@ -26,6 +27,7 @@ import { Particles } from './Particles.js';
 import { rng } from '../utils/random.js';
 import { TAU } from '../utils/math.js';
 import { rgba } from '../utils/color.js';
+import { createLayer, releaseLayer } from './layer.js';
 
 const COLORS = Object.freeze({
   danger: '#ff4d6d',
@@ -43,14 +45,6 @@ const COLORS = Object.freeze({
 const NEXT_PREVIEW = Object.freeze({ x: WORLD.WIDTH - 65, y: 52, maxRadius: 26 });
 const AMBIENT_MOTES = 26;
 const MAX_MERGE_SHAKE_LEVEL_FACTOR = 0.6; // Temblor leve en fusiones grandes
-
-function createCanvas(width, height) {
-  if (typeof OffscreenCanvas !== 'undefined') return new OffscreenCanvas(width, height);
-  const c = document.createElement('canvas');
-  c.width = width;
-  c.height = height;
-  return c;
-}
 
 /** Mano con el índice hacia arriba; (x, y) es la punta del dedo. */
 function drawHand(ctx, x, y) {
@@ -100,12 +94,14 @@ export class Renderer {
     this.tutorial = tutorial;
 
     this.camera = new Camera();
-    this.pieces = new PieceRenderer();
+    this.invalidate = this.invalidate.bind(this);
+    this.pieces = new PieceRenderer({ onRestored: this.invalidate });
     this.particles = new Particles();
 
     this.time = 0;
     this.fps = 60;
     this._static = null; // Fondo + caldero pre-renderizados
+    this._stale = false; // Dibujos guardados perdidos: rehacerlos en el próximo cuadro
     this._motes = Array.from({ length: AMBIENT_MOTES }, () => ({
       x: rng.range(0, WORLD.WIDTH),
       y: rng.range(0, WORLD.HEIGHT),
@@ -115,6 +111,7 @@ export class Renderer {
     }));
 
     this._unsubscribe = this._bindEvents();
+    canvas.addEventListener('contextrestored', this.invalidate);
     this.resize();
   }
 
@@ -129,7 +126,20 @@ export class Renderer {
     if (this.canvas.width !== size.width) this.canvas.width = size.width;
     if (this.canvas.height !== size.height) this.canvas.height = size.height;
     this.pieces.setScale(this.camera.scale);
-    this._static = this._buildStaticLayer(size.width, size.height);
+    this._rebuildStatic();
+  }
+
+  /**
+   * Marca los dibujos guardados (fondo y esencias) para rehacerlos. Se llama
+   * cuando el dispositivo puede haberlos borrado.
+   */
+  invalidate() {
+    this._stale = true;
+  }
+
+  _rebuildStatic() {
+    releaseLayer(this._static, this.invalidate);
+    this._static = this._buildStaticLayer(this.canvas.width, this.canvas.height);
   }
 
   /** Convierte coordenadas de cliente a X lógica (para InputManager). */
@@ -192,9 +202,17 @@ export class Renderer {
   render(alpha) {
     const { ctx, camera } = this;
 
+    if (this._stale) {
+      this._stale = false;
+      this._rebuildStatic();
+      this.pieces.rebuild();
+    }
+
     camera.applyScreen(ctx);
-    if (this._static) ctx.drawImage(this._static, 0, 0);
-    else ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+    // El color base borra siempre el cuadro anterior, aunque el fondo guardado se haya perdido
+    ctx.fillStyle = RENDER.BACKGROUND;
+    ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
+    ctx.drawImage(this._static, 0, 0);
 
     camera.applyWorld(ctx);
     this._drawMotes(ctx);
@@ -217,7 +235,7 @@ export class Renderer {
   // ---------------------------------------------------------------------------
 
   _buildStaticLayer(width, height) {
-    const layer = createCanvas(width, height);
+    const layer = createLayer(width, height, this.invalidate);
     const g = layer.getContext('2d');
 
     // Fondo: degradado oscuro con un leve resplandor en el centro
@@ -504,6 +522,7 @@ export class Renderer {
   }
 
   destroy() {
+    this.canvas.removeEventListener('contextrestored', this.invalidate);
     for (const off of this._unsubscribe) off();
     this._unsubscribe = [];
   }

@@ -140,6 +140,18 @@ html.is-ready .loader {
   line-height: 1.5;
 }
 
+/* Opaco: puede salir encima de otra pantalla */
+#fatal-error {
+  background: #15121f;
+  box-shadow: 0 0 0 100vmax rgba(11, 10, 18, 0.8);
+}
+
+#fatal-error .screen-btn {
+  display: block;
+  width: 100%;
+  margin-top: 16px;
+}
+
 #fatal-error[hidden] {
   display: none;
 }

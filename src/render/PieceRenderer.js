@@ -18,6 +18,7 @@ import { QUEUE_KINDS } from '../core/GameState.js';
 import { Random } from '../utils/random.js';
 import { TAU } from '../utils/math.js';
 import { rgba, shade } from '../utils/color.js';
+import { createLayer, releaseLayer } from './layer.js';
 
 /** Margen del sprite respecto al radio para que quepa el halo. */
 const GLOW_PAD = 1.55;
@@ -27,16 +28,10 @@ const BREATH_AMOUNT = 0.025;
 /** Puntos del contorno irregular de las piedras. */
 const STONE_VERTICES = 11;
 
-function createCanvas(width, height) {
-  if (typeof OffscreenCanvas !== 'undefined') return new OffscreenCanvas(width, height);
-  const c = document.createElement('canvas');
-  c.width = width;
-  c.height = height;
-  return c;
-}
-
 export class PieceRenderer {
-  constructor() {
+  /** @param {{ onRestored?: () => void }} [opts] Aviso de que los sprites se han perdido (ver layer.js). */
+  constructor({ onRestored = null } = {}) {
+    this._onRestored = onRestored;
     this._pixelScale = 0;
     /** @type {Array<{base: CanvasImageSource, rune: CanvasImageSource, size: number}>} */
     this._sprites = [];
@@ -53,7 +48,19 @@ export class PieceRenderer {
     const rounded = Math.max(0.25, Math.round(pixelScale * 20) / 20);
     if (rounded === this._pixelScale) return;
     this._pixelScale = rounded;
-    this._sprites = PIECES.map((def) => this._buildEssenceSprites(def, rounded));
+    this.rebuild();
+  }
+
+  /** Vuelve a dibujar los sprites (cambio de escala o contenido perdido). */
+  rebuild() {
+    if (this._pixelScale === 0) return;
+    this._sprites.forEach((sprite) => this._releaseSprite(sprite));
+    this._sprites = PIECES.map((def) => this._buildEssenceSprites(def, this._pixelScale));
+  }
+
+  _releaseSprite({ base, rune }) {
+    releaseLayer(base, this._onRestored);
+    releaseLayer(rune, this._onRestored);
   }
 
   // ---------------------------------------------------------------------------
@@ -111,10 +118,12 @@ export class PieceRenderer {
   drawIcon(canvas, level) {
     const def = PIECES[level - 1];
     const px = canvas.width;
-    const { base, rune } = this._buildEssenceSprites(def, px / (def.radius * 2 * GLOW_PAD));
+    const sprite = this._buildEssenceSprites(def, px / (def.radius * 2 * GLOW_PAD));
     const ctx = canvas.getContext('2d');
-    ctx.drawImage(base, 0, 0, px, px);
-    ctx.drawImage(rune, 0, 0, px, px);
+    ctx.clearRect(0, 0, px, px);
+    ctx.drawImage(sprite.base, 0, 0, px, px);
+    ctx.drawImage(sprite.rune, 0, 0, px, px);
+    this._releaseSprite(sprite);
   }
 
   _buildEssenceSprites(def, pixelScale) {
@@ -125,7 +134,7 @@ export class PieceRenderer {
     const r = def.radius * k;
 
     // --- Base ---
-    const base = createCanvas(px, px);
+    const base = createLayer(px, px, this._onRestored);
     const g = base.getContext('2d');
 
     // Halo exterior
@@ -159,7 +168,7 @@ export class PieceRenderer {
     g.fill();
 
     // --- Runa ---
-    const rune = createCanvas(px, px);
+    const rune = createLayer(px, px, this._onRestored);
     const rg = rune.getContext('2d');
     rg.translate(c, c);
     const runeColor = def.rune ?? def.core;

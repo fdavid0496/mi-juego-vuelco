@@ -42,6 +42,19 @@
     </noscript>
   </main>
 
+  <!-- Si un archivo no llega a cargarse, avisa en lugar de dejar la rueda girando -->
+  <script>
+    window.addEventListener('error', function (e) {
+      if (document.documentElement.classList.contains('is-ready')) return;
+      var ours = e.target === window
+        ? String(e.filename).indexOf(location.origin) === 0
+        : e.target.tagName === 'SCRIPT';
+      if (!ours) return;
+      var box = document.getElementById('fatal-error');
+      box.textContent = 'No se pudo cargar el juego. Revisa tu conexión y recarga la página.';
+      box.hidden = false;
+    }, true);
+  </script>
   <script type="module" src="src/main.js"></script>
 </body>
 </html>

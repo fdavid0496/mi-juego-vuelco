@@ -171,10 +171,17 @@ export const COLLECTION = Object.freeze({
   TOAST_MIN_LEVEL: 5, // Las primeras se descubren enseguida: avisar de todas sería ruido
 });
 
+/** Partida en curso guardada. */
+export const MATCH_SAVE = Object.freeze({
+  KEY: 'match',
+  VERSION: 1, // Subirla si cambia el formato, el caldero o los niveles: descarta las partidas anteriores
+});
+
 /** Interfaz. */
 export const UI = Object.freeze({
   NEAR_RECORD: 0.6,     // Fracción del récord desde la que se muestra cuánto faltó
   GAME_OVER_DELAY: 0.8, // Pausa dramática antes de mostrar la pantalla de fin
+  MAX_FRAME_ERRORS: 30,     // Cuadros seguidos con error antes de rendirse y avisar (~0,5 s)
   AUTO_PAUSE_ON_HIDE: true, // Pausar al cambiar de pestaña/app
 });
 

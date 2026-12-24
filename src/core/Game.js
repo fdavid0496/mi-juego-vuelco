@@ -1,7 +1,8 @@
 /**
  * Game: orquestador. Crea y conecta todos los módulos y gestiona el flujo
  * de fases (jugando ⇄ pausa → fin / menú → ...). Arranca directamente jugando,
- * salvo que un jugador que ya sabe jugar tenga pendiente el reto del día.
+ * salvo que haya una partida guardada que retomar, o que un jugador que ya sabe
+ * jugar tenga pendiente el reto del día.
  *
  * Es el único sitio que cambia la fase del juego y que conoce a todos los
  * sistemas; el resto se comunica por el EventBus.
@@ -21,6 +22,7 @@ import { DangerLine } from '../systems/DangerLine.js';
 import { Tutorial, TUTORIAL_STEPS } from '../systems/Tutorial.js';
 import { DailyChallenge } from '../systems/DailyChallenge.js';
 import { Collection } from '../systems/Collection.js';
+import { MatchSave } from '../systems/MatchSave.js';
 import { Random, rng } from '../utils/random.js';
 import { InputManager } from '../input/InputManager.js';
 import { Renderer } from '../render/Renderer.js';
@@ -35,9 +37,12 @@ export class Game {
    * @param {HTMLCanvasElement} dom.canvas
    * @param {HTMLElement} dom.hudRoot
    * @param {HTMLElement} dom.screensRoot
+   * @param {() => void} [dom.onFatal] El juego se ha detenido por errores continuos.
    */
-  constructor({ canvas, hudRoot, screensRoot }) {
+  constructor({ canvas, hudRoot, screensRoot, onFatal = () => {} }) {
     this.canvas = canvas;
+    this.onFatal = onFatal;
+    this._isRestored = false; // La partida actual viene del almacenamiento
     this._gameOverTimer = -1;
     this._gameOverData = null;
     this._askingRestart = false; // Pausa abierta con la tecla R, a la espera de confirmar
@@ -58,6 +63,9 @@ export class Game {
     this.tutorial = new Tutorial({ state, bus, spawner: this.spawner });
     this.daily = new DailyChallenge({ state, bus });
     this.collection = new Collection({ bus });
+    this.matchSave = new MatchSave({
+      state, world, bus, spawner: this.spawner, shaker: this.shaker, daily: this.daily,
+    });
 
     // ---- Presentación ----
     this.renderer = new Renderer({ canvas, bus, state, world, danger: this.danger, tutorial: this.tutorial });
@@ -119,6 +127,7 @@ export class Game {
       fixedUpdate: (step) => this._fixedUpdate(step),
       update: (dt) => this._update(dt),
       render: (alpha) => this.renderer.render(alpha),
+      onError: (error, streak) => this._onFrameError(error, streak),
     });
 
     this._bindEvents();
@@ -129,16 +138,18 @@ export class Game {
   // ---------------------------------------------------------------------------
 
   /**
-   * Arranca directamente en una partida: nada avanza en contra hasta soltar la
-   * primera pieza. Si queda reto del día por cumplir (y ya se sabe jugar), abre
-   * el menú para ofrecerlo.
+   * Retoma la partida guardada, en pausa. Si no hay, arranca directamente en
+   * una nueva: nada avanza en contra hasta soltar la primera pieza. Si queda
+   * reto del día por cumplir (y ya se sabe jugar), abre el menú para ofrecerlo.
    */
   start() {
-    if (this.tutorial.step === TUTORIAL_STEPS.DONE && !this.daily.isDone) {
-      this._resetMatch();
-      this.toMenu();
-    } else {
-      this.newGame({ daily: false });
+    if (!this._restoreMatch()) {
+      if (this.tutorial.step === TUTORIAL_STEPS.DONE && !this.daily.isDone) {
+        this._resetMatch();
+        this.toMenu();
+      } else {
+        this.newGame({ daily: false });
+      }
     }
     this.loop.start();
     return this;
@@ -161,6 +172,7 @@ export class Game {
     this.tutorial.destroy();
     this.daily.destroy();
     this.collection.destroy();
+    this.matchSave.destroy();
     this.bus.clear();
   }
 
@@ -203,30 +215,70 @@ export class Game {
    */
   newGame({ daily = this.daily.active } = {}) {
     this.daily.setActive(daily);
+    this._setRandom(daily);
+    this._resetMatch();
+    this._isRestored = false;
+    this._enterMatch({ restored: false });
+  }
+
+  /**
+   * Retoma la partida guardada, en pausa para que el jugador se sitúe.
+   * @returns {boolean} false si no había o estaba dañada.
+   */
+  _restoreMatch() {
+    const saved = this.matchSave.load();
+    if (!saved) return false;
+    try {
+      const isDaily = Boolean(saved.daily);
+      this.daily.setActive(isDaily, saved.daily?.day);
+      this._setRandom(isDaily);
+      this._resetMatch();
+      this.matchSave.apply(saved);
+    } catch (error) {
+      console.error(error);
+      this.matchSave.clear();
+      this.daily.setActive(false);
+      return false;
+    }
+    this._isRestored = true;
+    this._enterMatch({ restored: true });
+    this.pause({ restored: true });
+    return true;
+  }
+
+  _setRandom(daily) {
     // En el reto, el azar sale de la semilla del día: igual para todos
     this.spawner.rng = daily ? new Random(this.daily.seed) : rng;
     this.shaker.rng = daily ? new Random(this.daily.seed + 1) : rng;
-    this._resetMatch();
+  }
+
+  _enterMatch({ restored }) {
     this._setPhase(PHASES.PLAYING);
     this.screens.hide();
     this.hud.setVisible(true);
-    this.bus.emit(EVENTS.GAME_START, {});
+    this.bus.emit(EVENTS.GAME_START, { restored });
   }
 
+  /** Vuelve al menú: abandona la partida en curso. */
   toMenu() {
+    this.matchSave.clear();
     this._setPhase(PHASES.MENU);
     this._gameOverTimer = -1;
     this.hud.setVisible(false);
     this.screens.show(SCREENS.MENU);
   }
 
-  /** @param {{ askRestart?: boolean }} [options] Pregunta si se quiere reiniciar. */
-  pause({ askRestart = false } = {}) {
+  /**
+   * @param {object} [options]
+   * @param {boolean} [options.askRestart] Pregunta si se quiere reiniciar.
+   * @param {boolean} [options.restored] Se acaba de retomar una partida guardada.
+   */
+  pause({ askRestart = false, restored = false } = {}) {
     if (!this.state.isPlaying) return;
     this._askingRestart = askRestart;
     this.spawner.cancelBuffered();
     this._setPhase(PHASES.PAUSED);
-    this.screens.show(SCREENS.PAUSE, { askRestart });
+    this.screens.show(SCREENS.PAUSE, { askRestart, restored });
     this.bus.emit(EVENTS.GAME_PAUSE, {});
   }
 
@@ -299,14 +351,26 @@ export class Game {
     if (document.visibilityState === 'hidden') {
       if (UI.AUTO_PAUSE_ON_HIDE) this.pause();
       this.audio.suspend();
-    } else if (!this.state.isPlaying || !UI.AUTO_PAUSE_ON_HIDE) {
-      this.audio.resume();
+      return;
     }
+    // En segundo plano el dispositivo pudo borrar los dibujos guardados
+    this.renderer.invalidate();
+    if (!this.state.isPlaying || !UI.AUTO_PAUSE_ON_HIDE) this.audio.resume();
   }
 
   // ---------------------------------------------------------------------------
   // Bucle
   // ---------------------------------------------------------------------------
+
+  /** Un error suelto se tolera; si se repite sin parar, se detiene el juego y se avisa. */
+  _onFrameError(error, streak) {
+    if (streak === 1) console.error(error);
+    if (streak < UI.MAX_FRAME_ERRORS) return;
+    this.loop.stop();
+    // Si la partida retomada es la que falla, al recargar volvería a fallar
+    if (this._isRestored) this.matchSave.clear();
+    this.onFatal();
+  }
 
   _fixedUpdate(step) {
     const { state } = this;

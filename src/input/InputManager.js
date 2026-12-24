@@ -25,6 +25,9 @@ import { KEYS, INPUT } from '../config/constants.js';
  * @property {() => void} [anyPress]        Cualquier pulsación (p. ej. desbloquear audio).
  */
 
+/** Teclas con las que el navegador pulsa el botón enfocado. */
+const BUTTON_KEYS = ['Enter', 'NumpadEnter', 'Space'];
+
 const actionOf = (code) => {
   for (const [action, codes] of Object.entries(KEYS)) {
     if (codes.includes(code)) return action;
@@ -135,7 +138,10 @@ export class InputManager {
 
   _onKeyDown(e) {
     const action = actionOf(e.code);
-    if (!action) return;
+    // Ya atendida (p. ej. por una pantalla): no debe además soltar o sacudir
+    if (!action || e.defaultPrevented) return;
+    // Con un botón enfocado, Enter y Espacio son para pulsarlo
+    if (BUTTON_KEYS.includes(e.code) && e.target?.closest?.('button')) return;
     e.preventDefault(); // Evita el scroll con Espacio / flechas
     this._call('anyPress');
 

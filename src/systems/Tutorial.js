@@ -13,8 +13,9 @@
  * Solo decide el paso y lo anuncia; el dibujo es cosa de Renderer y HUD.
  */
 
-import { TUTORIAL, PHYSICS, BOWL, EVENTS } from '../config/constants.js';
+import { TUTORIAL, PAIRS, BOWL, EVENTS } from '../config/constants.js';
 import { storage } from '../utils/storage.js';
+import { findNearPairs } from './nearPairs.js';
 
 export const TUTORIAL_STEPS = Object.freeze({
   AIM: 'aim',
@@ -83,8 +84,8 @@ export class Tutorial {
 
     this._checkTimer -= dt;
     if (this._checkTimer > 0) return;
-    this._checkTimer = TUTORIAL.CHECK_INTERVAL;
-    this.pairs = this._findPairs();
+    this._checkTimer = PAIRS.CHECK_INTERVAL;
+    this.pairs = findNearPairs(this.state);
     if (this.step !== WAIT) return;
     const { turn } = this.state;
     const useful = this.pairs.length >= TUTORIAL.MIN_PAIRS && turn >= TUTORIAL.MIN_TURNS;
@@ -94,26 +95,6 @@ export class Tutorial {
   _onShake() {
     if (this.step === WAIT || this.step === SHAKE) this._setStep(DONE);
     else this._shakeKnown = true; // La descubrió por su cuenta (teclado): no hace falta enseñarla
-  }
-
-  /** Parejas de esencias iguales, asentadas y cercanas que no se tocan. */
-  _findPairs() {
-    const settled = this.state.essences.filter(
-      (e) =>
-        e.age > TUTORIAL.SETTLE_TIME &&
-        Math.hypot(e.body.velocity.x, e.body.velocity.y) < TUTORIAL.SETTLE_SPEED,
-    );
-    const pairs = [];
-    for (let i = 0; i < settled.length; i++) {
-      for (let j = i + 1; j < settled.length; j++) {
-        const a = settled[i];
-        const b = settled[j];
-        if (a.level !== b.level) continue;
-        const gap = Math.hypot(a.x - b.x, a.y - b.y) - a.radius - b.radius;
-        if (gap > PHYSICS.TOUCH_TOLERANCE && gap <= TUTORIAL.PAIR_GAP) pairs.push([a, b]);
-      }
-    }
-    return pairs;
   }
 
   _setStep(step) {

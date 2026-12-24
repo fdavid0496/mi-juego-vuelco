@@ -134,8 +134,10 @@ export class HUD {
         this.toast('¡Reto cumplido!', streak > 1 ? `Racha: ${streak} días` : 'Vuelve mañana por otro', 'gold')),
       bus.on(EVENTS.ESSENCE_DISCOVERED, ({ level, discovered, total }) => {
         if (level < COLLECTION.TOAST_MIN_LEVEL) return;
-        this.toast(`¡Nueva esencia: ${getPiece(level).name}!`, `Colección ${discovered}/${total}`, 'gold');
+        this.toast(`¡Nueva: ${getPiece(level).name}!`, `Colección ${discovered}/${total}`, 'gold');
       }),
+      bus.on(EVENTS.DEVOURED, ({ by }) =>
+        this.toast(`¡${by.def.name}!`, 'Sacudida recargada', 'gold')),
       bus.on(EVENTS.TUTORIAL_STEP, ({ step }) => this._renderTutorial(step)),
     ];
   }

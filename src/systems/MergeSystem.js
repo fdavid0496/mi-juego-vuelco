@@ -7,6 +7,7 @@
  *  - Dos esencias del nivel máximo se funden y desaparecen (gran bonificación).
  *  - Cada fusión golpea a las piedras que toca: las que están pegadas a
  *    cualquiera de las dos esencias o a la que nace.
+ *  - Crear una Quimera devora las piedras y las esencias pequeñas (DEVOUR).
  *  - Combo = reacción en cadena: fusiones seguidas (separadas menos de
  *    COMBO_WINDOW) provocadas por la MISMA acción del jugador. Soltar una
  *    pieza o sacudir corta la cadena anterior, así que soltar deprisa no
@@ -16,7 +17,7 @@
  * encargan ScoreSystem y ShakeSystem.
  */
 
-import { MERGE, EVENTS } from '../config/constants.js';
+import { DEVOUR, MERGE, EVENTS } from '../config/constants.js';
 import { MAX_LEVEL, getPiece } from '../config/pieces.js';
 import { ENTITY_TYPES } from '../entities/Entity.js';
 import { Essence } from '../entities/Essence.js';
@@ -144,7 +145,17 @@ export class MergeSystem {
       radius: essence.radius,
       combo,
     });
+    if (level === DEVOUR.LEVEL) this._devour(essence);
     return essence;
+  }
+
+  /** La esencia recién nacida despeja el caldero de piedras y esencias pequeñas. */
+  _devour(by) {
+    for (const stone of this.state.stones) this._breakStone(stone);
+    const eaten = this.state.essences.filter((e) => e.level <= DEVOUR.MAX_LEVEL);
+    for (const e of eaten) e.destroy();
+    this.world.wakeAll();
+    this.bus.emit(EVENTS.DEVOURED, { by, eaten });
   }
 
   /**
@@ -164,11 +175,13 @@ export class MergeSystem {
       if (!zones.some((z) => stone.isWithinBlast(z.x, z.y, z.radius))) continue;
       const broken = stone.hit();
       this.bus.emit(EVENTS.STONE_HIT, { stone, broken });
-      if (broken) {
-        this.state.stats.stonesBroken++;
-        stone.destroy();
-        this.bus.emit(EVENTS.STONE_BROKEN, { stone, x: stone.x, y: stone.y, score: stone.breakScore });
-      }
+      if (broken) this._breakStone(stone);
     }
+  }
+
+  _breakStone(stone) {
+    this.state.stats.stonesBroken++;
+    stone.destroy();
+    this.bus.emit(EVENTS.STONE_BROKEN, { stone, x: stone.x, y: stone.y, score: stone.breakScore });
   }
 }

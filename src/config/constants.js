@@ -124,6 +124,13 @@ export const RENDER = Object.freeze({
   MAX_PARTICLES: 400,
 });
 
+/** Encaje en pantalla (píxeles CSS). */
+export const LAYOUT = Object.freeze({
+  CONTROLS_HEIGHT: 108, // Franja inferior para los botones cuando no caben a los lados
+  CONTROLS_WIDTH: 124,  // Ancho libre a cada lado del caldero para que quepan ahí
+  MIN_TEXT: 11,         // Tamaño mínimo de la letra dibujada en el canvas
+});
+
 /** Audio. */
 export const AUDIO = Object.freeze({
   MASTER_VOLUME: 0.6,
@@ -156,13 +163,26 @@ export const TUTORIAL = Object.freeze({
   KEY: 'tutorial',
   DEMO_RANGE: 110,     // Vaivén de la pieza en la demostración (unidades lógicas)
   DEMO_SPEED: 1.8,     // Velocidad del vaivén (rad/s)
-  PAIR_GAP: 45,        // Separación máxima para contar una pareja como "casi junta"
   MIN_PAIRS: 2,        // Parejas necesarias para presentar la Sacudida
   MIN_TURNS: 6,        // Antes de este turno no se presenta (primero, soltar y fusionar)
   MAX_TURNS: 20,       // Turno en el que se presenta aunque no haya parejas
+});
+
+/** Parejas iguales "casi juntas": las que una Sacudida puede fundir. */
+export const PAIRS = Object.freeze({
+  GAP: 45,             // Separación máxima entre bordes
   SETTLE_TIME: 0.8,    // Edad mínima de una pieza para tenerla en cuenta
   SETTLE_SPEED: 40,    // Velocidad máxima para considerarla quieta
-  CHECK_INTERVAL: 0.3, // Segundos entre búsquedas de parejas
+  CHECK_INTERVAL: 0.3, // Segundos entre búsquedas
+});
+
+/**
+ * Crear una Quimera despeja el caldero: devora piedras y esencias pequeñas, y
+ * recarga la Sacudida. Sin este respiro, el Espíritu no llega a caber.
+ */
+export const DEVOUR = Object.freeze({
+  LEVEL: 9,     // Esencia que devora al nacer
+  MAX_LEVEL: 4, // Hasta qué nivel devora
 });
 
 /** Colección de esencias. */
@@ -174,7 +194,7 @@ export const COLLECTION = Object.freeze({
 /** Partida en curso guardada. */
 export const MATCH_SAVE = Object.freeze({
   KEY: 'match',
-  VERSION: 1, // Subirla si cambia el formato, el caldero o los niveles: descarta las partidas anteriores
+  VERSION: 2, // Subirla si cambia el formato, el caldero o los niveles: descarta las partidas anteriores
 });
 
 /** Interfaz. */
@@ -195,6 +215,7 @@ export const EVENTS = Object.freeze({
   PIECE_DROPPED: 'piece:dropped',
   PIECE_MERGED: 'piece:merged',
   MAX_LEVEL_MERGED: 'piece:maxMerged',
+  DEVOURED: 'piece:devoured',
   COMBO: 'combo',
   STONE_SPAWNED: 'stone:spawned',
   STONE_HIT: 'stone:hit',

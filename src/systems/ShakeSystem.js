@@ -6,6 +6,7 @@
  *  - +CHARGE_PER_DROP por cada pieza soltada.
  *  - +CHARGE_PER_MERGE por cada fusión.
  *  - +CHARGE_PER_COMBO_MERGE extra por cada fusión encadenada (combo ≥ 2).
+ *  - Se llena de golpe al despejar el caldero (EVENTS.DEVOURED).
  *  - Solo se puede usar con la carga completa.
  *
  * Bono: durante BONUS_TIME tras sacudir, las fusiones puntúan más (lo aplica
@@ -43,6 +44,7 @@ export class ShakeSystem {
       bus.on(EVENTS.PIECE_DROPPED, () => this.addCharge(SHAKE.CHARGE_PER_DROP)),
       bus.on(EVENTS.PIECE_MERGED, (e) => this._onMerge(e)),
       bus.on(EVENTS.MAX_LEVEL_MERGED, (e) => this._onMerge(e)),
+      bus.on(EVENTS.DEVOURED, () => this.addCharge(1)),
     ];
   }
 

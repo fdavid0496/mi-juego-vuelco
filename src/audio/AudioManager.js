@@ -120,6 +120,7 @@ export class AudioManager {
       bus.on(EVENTS.PIECE_DROPPED, () => this.playDrop()),
       bus.on(EVENTS.PIECE_MERGED, (e) => this.playMerge(e.level, e.combo)),
       bus.on(EVENTS.MAX_LEVEL_MERGED, () => this.playMaxMerge()),
+      bus.on(EVENTS.DEVOURED, () => this.playMaxMerge()),
       bus.on(EVENTS.STONE_HIT, (e) => (e.broken ? this.playStoneBreak() : this.playStoneHit())),
       bus.on(EVENTS.SHAKE_USED, () => this.playShake()),
       bus.on(EVENTS.SHAKE_CHARGE_CHANGED, (e) => e.becameReady && this.playShakeReady()),

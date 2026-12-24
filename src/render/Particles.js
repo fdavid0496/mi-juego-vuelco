@@ -227,6 +227,12 @@ export class Particles {
     this.sparks(x, y, '#ffffff', { count: 30, speed: 400, size: 4, life: 0.9 });
   }
 
+  /** La Quimera despeja el caldero: onda enorme y un estallido en cada esencia devorada. */
+  devour(x, y, glow, eaten) {
+    this.ring(x, y, glow, { from: 60, to: 520, life: 0.8 });
+    for (const e of eaten) this.sparks(e.x, e.y, e.color, { count: 10, speed: 220, size: 4, spread: e.radius * 0.5 });
+  }
+
   /** Golpe a una piedra (sin romperse). */
   stoneHit(x, y, crackColor) {
     this.ring(x, y, crackColor, { from: 20, to: 60, life: 0.3 });

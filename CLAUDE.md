@@ -23,7 +23,7 @@ JavaScript puro (módulos ES), Canvas 2D y CSS. Sin dependencias, sin compilaci�
 - `src/core/`: `GameState` (única fuente de verdad de la partida), `EventBus`, `GameLoop` (paso fijo de 1/120 s).
 - `src/physics/`: motor propio de círculos; no conoce las reglas del juego.
 - `src/entities/`: `Essence` y `Stone`, cada una enlazada a su cuerpo físico como `owner`.
-- `src/systems/`: las reglas (Spawner, MergeSystem, ScoreSystem, ShakeSystem, WaveSystem, DangerLine) `Tutorial` (guía de la primera partida), `DailyChallenge` (reto del día) y `Collection` (esencias descubiertas), `MatchSave` (partida en curso).
+- `src/systems/`: las reglas (Spawner, MergeSystem, ScoreSystem, ShakeSystem, WaveSystem, DangerLine) `Tutorial` (guía de la primera partida), `PairHint` (parejas que la Sacudida puede juntar), `DailyChallenge` (reto del día) y `Collection` (esencias descubiertas), `MatchSave` (partida en curso).
 - `src/render/`: dibujo en canvas. `src/ui/`: HUD, pantallas en DOM y vibración. `src/input/`: ratón, táctil y teclado.
 - `src/audio/`: sonidos sintetizados con Web Audio, sin archivos.
 - `src/utils/storage.js`: `localStorage` con prefijo `vuelco:` (récord, silencio, tutorial, reto, colección y partida en curso).
@@ -42,10 +42,12 @@ Los valores exactos están en `src/config/`.
 
 - **Combo:** es una reacción en cadena provocada por una misma acción. Soltar una pieza o sacudir corta la cadena, para que soltar deprisa no infle los puntos.
 - **Sacudida:** empieza cargada y solo se usa con la carga completa. Se recarga sobre todo con cadenas. Durante 2 s después de sacudir, las fusiones valen el doble. Las piezas grandes saltan menos.
-- **Aparición de esencias:** se empieza solo con niveles 1 y 2. El 3 se habilita al crear un nivel 5 y el 4 al crear un nivel 6, primero con poca frecuencia. Depende de lo que crea el jugador, no del tiempo ni de los puntos.
+- **Aparición de esencias:** se empieza solo con niveles 1 y 2. El 3 se habilita al crear un nivel 5 y el 4 al crear un nivel 6, primero con poca frecuencia. Al crear niveles 8 y 9 salen piezas mayores. Depende de lo que crea el jugador, no del tiempo ni de los puntos.
 - **Inicio y ritmo:** el caldero empieza con algunas esencias dentro. El objetivo de diseño es que la partida típica dure 3–4 minutos y el primer susto llegue antes de los 2. Ajustar con el tamaño del caldero y las piedras, no con la velocidad.
 - **Piedras:** no se fusionan; se rompen con fusiones que las tocan (normal 1, reforzada 2). Son grandes a propósito: como ocupan el turno de una esencia, si fueran pequeñas o frágiles aliviarían al jugador en vez de amenazarlo. Siempre se anuncian en la vista previa y nunca salen dos seguidas.
 - **Oleadas:** dependen de la puntuación y nunca retroceden.
+- **Quimera (nivel 9):** al nacer devora las piedras y las esencias de nivel 4 o menos, y recarga la Sacudida (`DEVOUR`). Junto con los radios de los niveles 7–10 y las últimas `SPAWN_STAGES`, es lo que hace alcanzable el Espíritu (simulado: ~1 de cada 16 partidas de un experto; antes, ninguna).
+- **Encaje en pantalla:** el caldero nunca queda bajo los botones. `Camera.resize` reserva una franja inferior (`LAYOUT.CONTROLS_HEIGHT`) si no caben a los lados; si cambia el tamaño de los botones en el CSS, ajustar `LAYOUT`. Ninguna letra del canvas baja de `LAYOUT.MIN_TEXT` píxeles CSS.
 - **Nivel máximo:** dos Espíritus (nivel 10) desaparecen y dan una bonificación grande.
 - **Soltar:** hay una espera corta entre piezas. Un toque algo adelantado se recuerda (`requestDrop`) y cae donde se tocó.
 - **Línea límite:** las piezas recién soltadas son inmunes un momento. El contador vuelve a 0 en cuanto ninguna pieza la rebasa.

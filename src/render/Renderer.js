@@ -16,7 +16,7 @@
  * (partículas y temblor de cámara). El HUD con DOM vive en ui/HUD.js.
  */
 
-import { WORLD, BOWL, DANGER, DROP, RENDER, EVENTS, DEBUG, SHAKE, STONE } from '../config/constants.js';
+import { WORLD, BOWL, DANGER, DROP, RENDER, EVENTS, DEBUG, LAYOUT, SHAKE, STONE } from '../config/constants.js';
 import { STONE_STYLES, getPiece } from '../config/pieces.js';
 import { QUEUE_KINDS } from '../core/GameState.js';
 import { TUTORIAL_STEPS } from '../systems/Tutorial.js';
@@ -41,10 +41,17 @@ const COLORS = Object.freeze({
   liquid: '#7a6cff',
 });
 
-/** Posición de la vista previa "siguiente" (coordenadas lógicas). */
-const NEXT_PREVIEW = Object.freeze({ x: WORLD.WIDTH - 65, y: 52, maxRadius: 26 });
+/** Vista previa "siguiente" (unidades lógicas). Su sitio depende de la pantalla: ver _placePreview. */
+const PREVIEW = Object.freeze({ X: WORLD.WIDTH - 65, RADIUS: 26, FRAME: 10, TEXT: 13, SIDE_GAP: 34, MAX_ZOOM: 1.8, SMALL_SCREEN: 0.75 });
 const AMBIENT_MOTES = 26;
 const MAX_MERGE_SHAKE_LEVEL_FACTOR = 0.6; // Temblor leve en fusiones grandes
+
+/** Zonas ocultas del dispositivo (muesca, barra inferior), definidas en el CSS. */
+function safeInsets() {
+  const css = getComputedStyle(document.documentElement);
+  const read = (name) => parseFloat(css.getPropertyValue(name)) || 0;
+  return { top: read('--safe-top'), bottom: read('--safe-bottom') };
+}
 
 /** Mano con el índice hacia arriba; (x, y) es la punta del dedo. */
 function drawHand(ctx, x, y) {
@@ -83,8 +90,9 @@ export class Renderer {
    * @param {import('../physics/World.js').World} deps.world
    * @param {import('../systems/DangerLine.js').DangerLine} deps.danger
    * @param {import('../systems/Tutorial.js').Tutorial} deps.tutorial
+   * @param {import('../systems/PairHint.js').PairHint} deps.pairHint
    */
-  constructor({ canvas, bus, state, world, danger, tutorial }) {
+  constructor({ canvas, bus, state, world, danger, tutorial, pairHint }) {
     this.canvas = canvas;
     this.ctx = canvas.getContext('2d');
     this.bus = bus;
@@ -92,6 +100,7 @@ export class Renderer {
     this.world = world;
     this.danger = danger;
     this.tutorial = tutorial;
+    this.pairHint = pairHint;
 
     this.camera = new Camera();
     this.invalidate = this.invalidate.bind(this);
@@ -122,11 +131,31 @@ export class Renderer {
   /** Ajusta el canvas al tamaño CSS actual (llamar en 'resize'). */
   resize() {
     const rect = this.canvas.getBoundingClientRect();
-    const size = this.camera.resize(rect.width, rect.height, window.devicePixelRatio || 1);
+    const size = this.camera.resize(rect.width, rect.height, window.devicePixelRatio || 1, safeInsets());
     if (this.canvas.width !== size.width) this.canvas.width = size.width;
     if (this.canvas.height !== size.height) this.canvas.height = size.height;
     this.pieces.setScale(this.camera.scale);
     this._rebuildStatic();
+    this._placePreview();
+  }
+
+  /**
+   * Coloca la vista previa: a la derecha del caldero si hay sitio; si no, en la
+   * esquina superior. La letra (y al lado, todo) crece si la pantalla es pequeña.
+   */
+  _placePreview() {
+    const { cssScale, controlsAtSides } = this.camera;
+    const text = Math.max(PREVIEW.TEXT, LAYOUT.MIN_TEXT / cssScale);
+    const zoom = controlsAtSides ? Math.min(Math.max(PREVIEW.SMALL_SCREEN / cssScale, 1), PREVIEW.MAX_ZOOM) : 1;
+    const radius = PREVIEW.RADIUS * zoom;
+    const frame = radius + PREVIEW.FRAME;
+    this._preview = {
+      text,
+      radius,
+      frame,
+      x: controlsAtSides ? BOWL.RIGHT + PREVIEW.SIDE_GAP + frame : PREVIEW.X,
+      y: text + 5 + frame,
+    };
   }
 
   /**
@@ -170,6 +199,10 @@ export class Renderer {
         const style = STONE_STYLES[stone.kind];
         if (broken) fx.stoneBreak(stone.x, stone.y, style.edge, style.crack);
         else fx.stoneHit(stone.x, stone.y, style.crack);
+      }),
+      bus.on(EVENTS.DEVOURED, ({ by, eaten }) => {
+        fx.devour(by.x, by.y, by.def.glow, eaten.map((e) => ({ x: e.x, y: e.y, radius: e.radius, color: e.def.color })));
+        camera.shake(SHAKE.CAMERA_SHAKE, 0.5);
       }),
       bus.on(EVENTS.SHAKE_USED, (e) => camera.shake(e.intensity, e.duration)),
       bus.on(EVENTS.GAME_START, () => fx.clear()),
@@ -419,26 +452,25 @@ export class Renderer {
   _drawNextPreview(ctx) {
     const item = this.state.next;
     if (!item) return;
-    const { x, y, maxRadius } = NEXT_PREVIEW;
+    const { x, y, radius: maxRadius, frame, text } = this._preview;
     const isStone = item.kind === QUEUE_KINDS.STONE;
     const radius = isStone ? STONE.RADIUS : getPiece(item.level).radius;
-    const scale = Math.min(1, maxRadius / radius);
+    const scale = Math.min(maxRadius / PREVIEW.RADIUS, maxRadius / radius);
 
     ctx.save();
     // Marco
     ctx.strokeStyle = isStone ? rgba(COLORS.danger, 0.6 + 0.4 * Math.sin(this.time * 6)) : rgba(COLORS.rim, 0.8);
     ctx.lineWidth = 2;
     ctx.beginPath();
-    ctx.arc(x, y, maxRadius + 10, 0, TAU);
+    ctx.arc(x, y, frame, 0, TAU);
     ctx.stroke();
 
     // Etiqueta
-    ctx.font = '700 13px system-ui, sans-serif';
-    ctx.textAlign = 'center';
+    ctx.font = `700 ${text}px system-ui, sans-serif`;
     ctx.fillStyle = isStone ? COLORS.danger : COLORS.textDim;
-    ctx.textAlign = 'right';
+    ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText(isStone ? '¡PIEDRA!' : 'SIGUIENTE', x - maxRadius - 18, y);
+    ctx.fillText(isStone ? '¡PIEDRA!' : 'SIGUIENTE', x, y - frame - 2 - text / 2);
     ctx.restore();
 
     this.pieces.drawQueueItem(ctx, item, x, y, { scale, time: this.time });
@@ -466,19 +498,25 @@ export class Renderer {
     if (tutorial.demo) drawHand(ctx, state.aimX, DROP.Y + 48 + Math.sin(this.time * 4) * 3);
 
     if (tutorial.step === TUTORIAL_STEPS.SHAKE) {
-      ctx.save();
-      ctx.strokeStyle = rgba(COLORS.gold, 0.6 + 0.4 * Math.sin(this.time * 6));
-      ctx.lineWidth = 4;
-      for (const [a, b] of tutorial.pairs) {
-        if (a.destroyed || b.destroyed) continue;
-        for (const e of [a, b]) {
-          ctx.beginPath();
-          ctx.arc(e.x, e.y, e.radius + 3, 0, TAU);
-          ctx.stroke();
-        }
-      }
-      ctx.restore();
+      this._drawPairs(ctx, tutorial.pairs, 0.6 + 0.4 * Math.sin(this.time * 6), 4);
+    } else {
+      this._drawPairs(ctx, this.pairHint.pairs, 0.7 + 0.25 * Math.sin(this.time * 3), 4);
     }
+  }
+
+  /** Aro dorado en las parejas que una Sacudida puede juntar. */
+  _drawPairs(ctx, pairs, alpha, lineWidth) {
+    if (pairs.length === 0) return;
+    ctx.save();
+    ctx.strokeStyle = rgba(COLORS.gold, alpha);
+    ctx.lineWidth = lineWidth;
+    // Sin repetir: una esencia puede estar en varias parejas
+    for (const e of new Set(pairs.filter(([a, b]) => !a.destroyed && !b.destroyed).flat())) {
+      ctx.beginPath();
+      ctx.arc(e.x, e.y, e.radius + 3, 0, TAU);
+      ctx.stroke();
+    }
+    ctx.restore();
   }
 
   /** Bordes rojos que laten mientras corre la cuenta atrás. */

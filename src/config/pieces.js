@@ -16,10 +16,10 @@ export const PIECES = Object.freeze([
   { level: 4,  name: 'Savia',     radius: 41,  color: '#70e000', glow: '#a7f25c', core: '#eaffd6', symbol: 'leaf',     score: 13 },
   { level: 5,  name: 'Bruma',     radius: 52,  color: '#2ec4b6', glow: '#7ae5db', core: '#e0fffb', symbol: 'wave',     score: 20 },
   { level: 6,  name: 'Marea',     radius: 65,  color: '#3a86ff', glow: '#86b6ff', core: '#e3eeff', symbol: 'diamond',  score: 28 },
-  { level: 7,  name: 'Éter',      radius: 80,  color: '#8338ec', glow: '#b585ff', core: '#f0e5ff', symbol: 'moon',     score: 38 },
-  { level: 8,  name: 'Astral',    radius: 97,  color: '#d63bd6', glow: '#f08bf0', core: '#ffe3ff', symbol: 'star',     score: 50 },
-  { level: 9,  name: 'Quimera',   radius: 118, color: '#f2f2f2', glow: '#ffffff', core: '#ffffff', rune: '#2a1a4a', symbol: 'eye',      score: 64 },
-  { level: 10, name: 'Espíritu',  radius: 145, color: '#ffbe0b', glow: '#fff3b0', core: '#ffffff', symbol: 'spirit',   score: 80 },
+  { level: 7,  name: 'Éter',      radius: 78,  color: '#8338ec', glow: '#b585ff', core: '#f0e5ff', symbol: 'moon',     score: 38 },
+  { level: 8,  name: 'Astral',    radius: 89,  color: '#d63bd6', glow: '#f08bf0', core: '#ffe3ff', symbol: 'star',     score: 50 },
+  { level: 9,  name: 'Quimera',   radius: 102, color: '#f2f2f2', glow: '#ffffff', core: '#ffffff', rune: '#2a1a4a', symbol: 'eye',      score: 64 },
+  { level: 10, name: 'Espíritu',  radius: 117, color: '#ffbe0b', glow: '#fff3b0', core: '#ffffff', symbol: 'spirit',   score: 80 },
 ]);
 
 export const MIN_LEVEL = 1;
@@ -29,6 +29,7 @@ export const MAX_LEVEL = PIECES.length;
  * Etapas de aparición al soltar, según la esencia más alta CREADA en la partida.
  * Se empieza solo con niveles 1–2; los niveles 3 y 4 entran con poca
  * frecuencia cuando el jugador ya domina piezas mayores, y nunca retroceden.
+ * Las últimas etapas dan piezas mayores para que el Espíritu sea alcanzable.
  *
  * - minLevel: nivel más alto creado desde el que se activa la etapa.
  * - table: pesos relativos (suman 100 → equivalen a porcentajes).
@@ -38,6 +39,8 @@ export const SPAWN_STAGES = Object.freeze([
   { minLevel: 5, table: [{ level: 1, weight: 50 }, { level: 2, weight: 35 }, { level: 3, weight: 15 }] },
   { minLevel: 6, table: [{ level: 1, weight: 44 }, { level: 2, weight: 32 }, { level: 3, weight: 19 }, { level: 4, weight: 5 }] },
   { minLevel: 7, table: [{ level: 1, weight: 40 }, { level: 2, weight: 30 }, { level: 3, weight: 20 }, { level: 4, weight: 10 }] },
+  { minLevel: 8, table: [{ level: 1, weight: 25 }, { level: 2, weight: 28 }, { level: 3, weight: 27 }, { level: 4, weight: 20 }] },
+  { minLevel: 9, table: [{ level: 2, weight: 20 }, { level: 3, weight: 40 }, { level: 4, weight: 40 }] },
 ]);
 
 /** Tabla de la última etapa (reparto completo). */

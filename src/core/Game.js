@@ -20,6 +20,7 @@ import { ShakeSystem } from '../systems/ShakeSystem.js';
 import { WaveSystem } from '../systems/WaveSystem.js';
 import { DangerLine } from '../systems/DangerLine.js';
 import { Tutorial, TUTORIAL_STEPS } from '../systems/Tutorial.js';
+import { PairHint } from '../systems/PairHint.js';
 import { DailyChallenge } from '../systems/DailyChallenge.js';
 import { Collection } from '../systems/Collection.js';
 import { MatchSave } from '../systems/MatchSave.js';
@@ -61,6 +62,7 @@ export class Game {
     this.danger = new DangerLine({ state, bus });
     this.score = new ScoreSystem({ state, bus });
     this.tutorial = new Tutorial({ state, bus, spawner: this.spawner });
+    this.pairHint = new PairHint({ state, bus, tutorial: this.tutorial });
     this.daily = new DailyChallenge({ state, bus });
     this.collection = new Collection({ bus });
     this.matchSave = new MatchSave({
@@ -68,7 +70,9 @@ export class Game {
     });
 
     // ---- Presentación ----
-    this.renderer = new Renderer({ canvas, bus, state, world, danger: this.danger, tutorial: this.tutorial });
+    this.renderer = new Renderer({
+      canvas, bus, state, world, danger: this.danger, tutorial: this.tutorial, pairHint: this.pairHint,
+    });
     this.audio = new AudioManager({ bus });
     this.haptics = new Haptics({ bus, isMuted: () => this.audio.muted });
     this.hud = new HUD({
@@ -170,6 +174,7 @@ export class Game {
     this.waves.destroy();
     this.score.destroy();
     this.tutorial.destroy();
+    this.pairHint.destroy();
     this.daily.destroy();
     this.collection.destroy();
     this.matchSave.destroy();
@@ -381,6 +386,7 @@ export class Game {
     this.shaker.update(step);
     this.danger.update(step);
     this.tutorial.update(step);
+    this.pairHint.update(step);
     if (state.turn > 0) state.stats.time += step; // El reloj empieza con la primera pieza
     // Si este paso terminó la partida, no se simulan más en este frame
     this.loop.setSimulating(state.isPlaying);

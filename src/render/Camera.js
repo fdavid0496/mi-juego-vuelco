@@ -3,12 +3,17 @@
  * sea cual sea la pantalla, convierte coordenadas pantalla ↔ mundo y aplica
  * el temblor de pantalla (sacudida, impactos).
  *
- * Escalado "contain": todo el mundo es siempre visible, centrado, sin
- * deformarse; el sobrante queda como margen.
+ * El mundo nunca se deforma y el caldero nunca queda bajo los botones:
+ *  - Si caben a los lados (horizontal, computador), el mundo entero se centra.
+ *  - Si no (celular vertical), se reserva una franja inferior para ellos y el
+ *    fondo del caldero queda justo por encima.
  */
 
-import { WORLD, RENDER } from '../config/constants.js';
+import { WORLD, BOWL, LAYOUT, RENDER } from '../config/constants.js';
 import { clamp01 } from '../utils/math.js';
+
+/** Borde y resplandor del caldero por fuera de la zona de juego (unidades lógicas). */
+const BOWL_MARGIN = 14;
 
 /** Frecuencias del ruido del temblor (mezcla de senos = movimiento orgánico). */
 const SHAKE_FREQ_X = [31, 47];
@@ -24,6 +29,8 @@ export class Camera {
     this.offsetX = 0;
     this.offsetY = 0;
     this.dpr = 1;
+    /** true si los botones caben a los lados del caldero. */
+    this.controlsAtSides = false;
     this.cssWidth = 0;
     this.cssHeight = 0;
 
@@ -44,20 +51,36 @@ export class Camera {
    * @param {number} cssWidth  Ancho CSS del canvas.
    * @param {number} cssHeight Alto CSS del canvas.
    * @param {number} [devicePixelRatio]
+   * @param {{top?:number, bottom?:number}} [insets] Zonas ocultas del dispositivo (muesca, barra), en CSS.
    * @returns {{width:number, height:number}} Tamaño en píxeles de dispositivo
    *   que debe tener el buffer del canvas.
    */
-  resize(cssWidth, cssHeight, devicePixelRatio = 1) {
+  resize(cssWidth, cssHeight, devicePixelRatio = 1, { top = 0, bottom = 0 } = {}) {
     this.cssWidth = cssWidth;
     this.cssHeight = cssHeight;
     this.dpr = Math.min(Math.max(devicePixelRatio, 1), RENDER.MAX_DPR);
 
     const width = Math.max(1, Math.round(cssWidth * this.dpr));
     const height = Math.max(1, Math.round(cssHeight * this.dpr));
-    this.scale = Math.min(width / WORLD.WIDTH, height / WORLD.HEIGHT);
+
+    // En píxeles CSS: el mundo entero, o solo hasta el fondo del caldero si los botones van debajo
+    const free = Math.max(1, cssHeight - top - bottom);
+    const bowlHalf = (BOWL.RIGHT - BOWL.LEFT) / 2 + BOWL_MARGIN;
+    const full = Math.min(cssWidth / WORLD.WIDTH, free / WORLD.HEIGHT);
+    this.controlsAtSides = cssWidth / 2 - bowlHalf * full >= LAYOUT.CONTROLS_WIDTH;
+
+    const area = this.controlsAtSides ? free : Math.max(1, free - LAYOUT.CONTROLS_HEIGHT);
+    const used = this.controlsAtSides ? WORLD.HEIGHT : BOWL.BOTTOM + BOWL_MARGIN;
+    const scale = Math.min(cssWidth / WORLD.WIDTH, area / used);
+    this.scale = scale * this.dpr;
     this.offsetX = (width - WORLD.WIDTH * this.scale) / 2;
-    this.offsetY = (height - WORLD.HEIGHT * this.scale) / 2;
+    this.offsetY = (top + (area - used * scale) / 2) * this.dpr;
     return { width, height };
+  }
+
+  /** Píxeles CSS por unidad lógica. */
+  get cssScale() {
+    return this.scale / this.dpr;
   }
 
   // ---------------------------------------------------------------------------
